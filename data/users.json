@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1,
+    "username": "admin_demo",
+    "password_hash": "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
+    "full_name": "Elena Martín (Admin)",
+    "email": "admin.demo@vulnfollowup.local",
+    "role": "ADMIN",
+    "is_active": true
+  },
+  {
+    "id": 2,
+    "username": "analyst_demo",
+    "password_hash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOePaWxn96p36WQoeG6Lruj3vjPGga31l",
+    "full_name": "Diego Verdaguer (Analyst)",
+    "email": "analyst.demo@vulnfollowup.local",
+    "role": "ANALYST",
+    "is_active": true
+  },
+  {
+    "id": 3,
+    "username": "viewer_demo",
+    "password_hash": "$2a$10$DOWSDz/CyKaJ40i6tJ2G9eZ3X2J5vL8bK1mN4pQ7rS9tU0vW2yZ1e",
+    "full_name": "Dani Daroca (Viewer)",
+    "email": "viewer.demo@vulnfollowup.local",
+    "role": "VIEWER",
+    "is_active": true
+  }
+]

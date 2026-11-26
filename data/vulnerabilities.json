@@ -1,9 +1,9 @@
 [
   {
     "cve_id": "CVE-2024-3094",
-    "title": "Puerta trasera en XZ Utils",
-    "description": "Explicación detallada de la vulnerabilidad descubierta en la librería...",
-    "status": "ABIERTA", 
+    "title": "Puerta trasera en XZ Utils (liblzma)",
+    "description": "Código malicioso introducido en las versiones 5.6.0 y 5.6.1 de XZ Utils que permite comprometer la autenticación SSH en sistemas Linux afectados.",
+    "status": "ABIERTA",
     "reported_date": "2024-03-29",
     "cvss": {
       "version": "3.1",
@@ -11,6 +11,272 @@
       "base_score": 10.0,
       "severity": "CRITICA"
     },
-    "affected_assets": [1, 2] 
+    "affected_assets": [1, 3]
+  },
+  {
+    "cve_id": "CVE-2021-44228",
+    "title": "Ejecución remota de código en Apache Log4j2 (Log4Shell)",
+    "description": "Vulnerabilidad de inyección JNDI en la resolución de mensajes de Log4j2 que posibilita la ejecución arbitraria de código remoto sin autenticación.",
+    "status": "PENDIENTE_REMEDIACION",
+    "reported_date": "2021-12-10",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
+      "base_score": 10.0,
+      "severity": "CRITICA"
+    },
+    "affected_assets": [3, 5]
+  },
+  {
+    "cve_id": "CVE-2024-21626",
+    "title": "Escape de contenedor en runc por descriptor de fichero filtrado",
+    "description": "Fuga de descriptor de archivo de directorio de trabajo en runc que permite acceso no autorizado al sistema de archivos del host.",
+    "status": "ABIERTA",
+    "reported_date": "2024-01-31",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H",
+      "base_score": 8.6,
+      "severity": "ALTA"
+    },
+    "affected_assets": [3]
+  },
+  {
+    "cve_id": "CVE-2023-44487",
+    "title": "Denegación de servicio HTTP/2 Rapid Reset",
+    "description": "Abuso de cancelación rápida de streams HTTP/2 que satura los recursos de CPU y memoria del servidor web y la pasarela API.",
+    "status": "RESUELTA",
+    "reported_date": "2023-10-10",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+      "base_score": 7.5,
+      "severity": "ALTA"
+    },
+    "affected_assets": [1, 4]
+  },
+  {
+    "cve_id": "CVE-2024-22243",
+    "title": "Validación incorrecta de URI externa en Spring Framework",
+    "description": "Manipulación de URLs mediante UriComponentsBuilder que puede derivar en redirecciones abiertas o SSRF en clientes HTTP.",
+    "status": "PENDIENTE_REMEDIACION",
+    "reported_date": "2024-02-22",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N",
+      "base_score": 8.1,
+      "severity": "ALTA"
+    },
+    "affected_assets": [1, 3]
+  },
+  {
+    "cve_id": "CVE-2023-38545",
+    "title": "Desbordamiento de búfer en heap en curl SOCKS5",
+    "description": "Fallo al resolver nombres de host largos sobre proxy SOCKS5 que puede provocar corrupción de memoria o caída del cliente.",
+    "status": "CERRADA",
+    "reported_date": "2023-10-11",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "base_score": 8.1,
+      "severity": "ALTA"
+    },
+    "affected_assets": [1, 5]
+  },
+  {
+    "cve_id": "CVE-2023-20863",
+    "title": "DoS mediante expresiones SpEL complejas en Spring Framework",
+    "description": "Un usuario autenticado puede enviar expresiones SpEL maliciosas y provocar denegación de servicio por consumo de memoria.",
+    "status": "RESUELTA",
+    "reported_date": "2023-04-13",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "base_score": 6.5,
+      "severity": "MEDIA"
+    },
+    "affected_assets": [3]
+  },
+  {
+    "cve_id": "CVE-2023-0286",
+    "title": "Confusión de tipos en direcciones X.400 en OpenSSL",
+    "description": "Lectura de memoria fuera de límites al verificar certificados X.509 con extensiones CRL manipuladas.",
+    "status": "CERRADA",
+    "reported_date": "2023-02-07",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:H",
+      "base_score": 7.4,
+      "severity": "ALTA"
+    },
+    "affected_assets": [1, 2]
+  },
+  {
+    "cve_id": "CVE-2024-27304",
+    "title": "Inyección de protocolo en controlador PostgreSQL/JDBC sintético",
+    "description": "Construcción sin saneamiento de parámetros largos en consultas preparadas emuladas que podría alterar la secuencia de bytes.",
+    "status": "PENDIENTE_REMEDIACION",
+    "reported_date": "2024-03-06",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "base_score": 9.8,
+      "severity": "CRITICA"
+    },
+    "affected_assets": [2]
+  },
+  {
+    "cve_id": "CVE-2024-6387",
+    "title": "Condición de carrera regreSSHion en servidor OpenSSH",
+    "description": "Error en el manejo de señales SIGALRM de sshd que permite ejecución de código remoto como root tras múltiples intentos.",
+    "status": "ABIERTA",
+    "reported_date": "2024-07-01",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "base_score": 8.1,
+      "severity": "ALTA"
+    },
+    "affected_assets": [3, 4]
+  },
+  {
+    "cve_id": "VFU-2026-001",
+    "title": "Exposición de cabeceras de servidor y versión en Portal Empresas",
+    "description": "Las respuestas HTTP devuelven las cabeceras Server y X-Powered-By facilitando la enumeración de versiones de Nginx y backend.",
+    "status": "ABIERTA",
+    "reported_date": "2026-10-12",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "base_score": 5.3,
+      "severity": "MEDIA"
+    },
+    "affected_assets": [4]
+  },
+  {
+    "cve_id": "VFU-2026-002",
+    "title": "Falta de caducidad corta en tokens de sesión de consulta",
+    "description": "Los tokens emitidos para sesiones de solo lectura permanecen válidos durante 7 días sin rotación automática.",
+    "status": "PENDIENTE_REMEDIACION",
+    "reported_date": "2026-10-15",
+    "cvss": {
+      "version": "4.0",
+      "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "base_score": 2.1,
+      "severity": "BAJA"
+    },
+    "affected_assets": [1, 4]
+  },
+  {
+    "cve_id": "VFU-2026-003",
+    "title": "Inyección SQL potencial en filtro legado de informes de auditoría",
+    "description": "Consulta concatenada en módulo de reportes sin parametrizar el identificador de proveedor externo.",
+    "status": "RESUELTA",
+    "reported_date": "2026-10-18",
+    "cvss": {
+      "version": "4.0",
+      "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+      "base_score": 8.7,
+      "severity": "ALTA"
+    },
+    "affected_assets": [2, 5]
+  },
+  {
+    "cve_id": "VFU-2026-004",
+    "title": "Ausencia de límite de intentos fallidos en endpoint de login",
+    "description": "El formulario de autenticación no aplica retardo ni bloqueo temporal tras múltiples fallos consecutivos desde la misma IP.",
+    "status": "ABIERTA",
+    "reported_date": "2026-10-20",
+    "cvss": {
+      "version": "4.0",
+      "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "base_score": 8.7,
+      "severity": "ALTA"
+    },
+    "affected_assets": [1, 4]
+  },
+  {
+    "cve_id": "VFU-2026-005",
+    "title": "Cross-Site Scripting (XSS) reflejado en buscador de activos",
+    "description": "Fallo sintético en el renderizado sin escape de parámetros de búsqueda en vista de activos corporativos.",
+    "status": "PENDIENTE_REMEDIACION",
+    "reported_date": "2026-10-22",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+      "base_score": 6.1,
+      "severity": "MEDIA"
+    },
+    "affected_assets": [4]
+  },
+  {
+    "cve_id": "VFU-2026-006",
+    "title": "Política CORS excesivamente permisiva en entorno de desarrollo",
+    "description": "Cabecera Access-Control-Allow-Origin configurada con comodín (*) en el servicio auxiliar de logs.",
+    "status": "CERRADA",
+    "reported_date": "2026-10-24",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N",
+      "base_score": 3.1,
+      "severity": "BAJA"
+    },
+    "affected_assets": [5]
+  },
+  {
+    "cve_id": "VFU-2026-007",
+    "title": "Dependencia frontend con vulnerabilidad Prototype Pollution",
+    "description": "Versión desactualizada de librería de utilidades JS susceptible a contaminación de prototipos al procesar JSON anidados.",
+    "status": "ABIERTA",
+    "reported_date": "2026-10-26",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+      "base_score": 6.5,
+      "severity": "MEDIA"
+    },
+    "affected_assets": [4]
+  },
+  {
+    "cve_id": "VFU-2026-008",
+    "title": "Uso de cifrado TLS 1.1 heredado en conector de copias de seguridad",
+    "description": "El canal hacia el almacén secundario acepta conjuntos de cifrado obsoletos sin Forward Secrecy.",
+    "status": "PENDIENTE_REMEDIACION",
+    "reported_date": "2026-10-27",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "base_score": 5.9,
+      "severity": "MEDIA"
+    },
+    "affected_assets": [2]
+  },
+  {
+    "cve_id": "VFU-2026-009",
+    "title": "Deserialización insegura en cola interna de procesamiento de eventos",
+    "description": "Aceptación de objetos sin lista blanca de clases permitidas en endpoint interno administrativo.",
+    "status": "ABIERTA",
+    "reported_date": "2026-10-28",
+    "cvss": {
+      "version": "4.0",
+      "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+      "base_score": 10.0,
+      "severity": "CRITICA"
+    },
+    "affected_assets": [1, 3]
+  },
+  {
+    "cve_id": "VFU-2026-010",
+    "title": "Registro informativo de advertencia TLS en entorno de preproducción",
+    "description": "Hallazgo puramente informativo de certificado autofirmado en red aislada de pruebas sin impacto técnico.",
+    "status": "CERRADA",
+    "reported_date": "2026-10-29",
+    "cvss": {
+      "version": "3.1",
+      "vector_string": "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:N/I:N/A:N",
+      "base_score": 0.0,
+      "severity": "NINGUNA"
+    },
+    "affected_assets": [2, 5]
   }
 ]

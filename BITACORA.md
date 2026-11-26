@@ -1,208 +1,187 @@
-# 📓 Bitácora y Registro de Actividades - VulnFollowUp
+# 📓 Bitácora y Registro de Decisiones Técnicas - VulnFollowUp
 
 **Proyecto Intermodular · 2.º DAM · Curso 2026-2027**  
 **Centro:** Instituto Nebrija de Formación Profesional  
-**Proyecto:** *VulnFollowUp* — Plataforma para gestionar y priorizar vulnerabilidades (Marco DORA)  
+**Equipo:** Diego Verdaguer (`dverdaguersebastian`) y Dani Daroca (`danidaroca`)  
+**Proyecto:** *VulnFollowUp* — Plataforma defensiva para gestionar y priorizar vulnerabilidades (Marco DORA)  
 
 ---
 
-## 📌 Propósito de este documento
-Este archivo funciona como **cuaderno de bitácora y registro oficial de seguimiento** del proyecto intermodular. Su objetivo es mantener un historial cronológico, detallado y auditable de cada fase, decisión técnica, configuración y código implementado.
+## 📌 Propósito de este documento y cómo usarlo en la defensa
+Esta bitácora registra **qué se ha hecho en cada hito**, **por qué se eligió esa solución frente a otras alternativas** y **qué argumentos clave defender ante el tribunal**.
 
-Este registro da soporte directo a los criterios de evaluación:
-- **Bloque A (Memoria escrita):** Justificación de arquitectura, decisiones técnicas y cumplimiento normativo.
-- **Bloque B (Archivos y código):** Trazabilidad de cambios, orden de carpetas y buenas prácticas.
-- **Bloque C (Defensa oral):** Soporte argumental de cada hito y evolución del desarrollo.
-- **Módulo IPE II:** Actas de seguimiento, plan de trabajo y registro de contribuciones.
-
----
-
-## 📋 Resumen de Hitos y Pasos
-
-| Paso | Fecha | Hito / Tarea | Estado | Módulos Implicados |
-| :---: | :---: | :--- | :---: | :--- |
-| **Paso 1** | 22/10/2026 | Inicialización de la estructura de carpetas, `.gitignore` y bitácora | **COMPLETADO** | Todos (AD, PSP, DI, PMDM, SGE, Transversales) |
-| **Paso 2** | 26/10/2026 | Diseño del Modelo de Datos Relacional, Diagrama ER y Script DDL | **COMPLETADO** | Acceso a Datos (AD), SGE, PSP |
-| **Paso 3** | 29/10/2026 | Carga inicial (JSON), configuración JDBC, render ER y análisis DAFO | **COMPLETADO** | AD, SGE, IPE II |
-| **Paso 4** | 30/10/2026 | Implementación de la Capa de Persistencia (JPA, DAOs/Repositorios y Filtrado Dinámico Criteria API) | **COMPLETADO** | Acceso a Datos (AD), PSP, SGE |
+Da soporte directo a la rúbrica común del enunciado:
+- **Bloque A · Memoria escrita (30 %):** Justificación de arquitectura, modelo de datos, decisiones técnicas y alternativas valoradas/descartadas (criterio *Excelente 9–10*).
+- **Bloque B · Archivos y código (20 %):** Trazabilidad de cambios, estructura modular reproducible y pruebas automatizadas sin intervención manual.
+- **Bloque C · Defensa oral (50 %):** Guion rápido por paso para responder con soltura durante los 20 min de exposición y 5 min de preguntas técnicas.
+- **Módulo IPE II:** Evidencia real del plan de trabajo, reparto de responsabilidades y evolución del proyecto.
 
 ---
 
-## 📝 Registro Detallado de Pasos
+## 📋 Resumen Cronológico de Pasos
 
-### 🔹 Paso 1: Creación de la estructura del repositorio y configuración de Git
-
-- **Fecha:** 22 de octubre de 2026
-- **Responsable:** Equipo de desarrollo VulnFollowUp
-- **Estado:** ✅ Completado con éxito
-
-#### 1. Objetivos del paso
-1. Establecer la jerarquía de directorios estándar y modular para el proyecto completo siguiendo la especificación oficial del enunciado (**apartado 12.3: Estructura recomendada del repositorio**).
-2. Asegurar que las carpetas queden debidamente registradas y versionadas en Git mediante archivos de anclaje (`.gitkeep`).
-3. Configurar un archivo `.gitignore` robusto y profesional que cubra la totalidad del ecosistema tecnológico (Java/Maven, Node/Frontend, Android/Gradle, IDEs y seguridad).
-4. Crear el documento maestro de bitácora (`BITACORA.md`) que se mantendrá actualizado en cada avance.
+| Paso | Fecha | Hito / Tarea | Responsable | Issues | Estado | Módulos Implicados |
+| :---: | :---: | :--- | :---: | :---: | :---: | :--- |
+| **Paso 1** | 22/10/2026 | Estructura del repositorio, `.gitignore`, `README.md` y bitácora | Diego (`dverdaguersebastian`) | `#1` (`01.`) | **COMPLETADO** | AD, PSP, Transversales |
+| **Paso 2** | 26/10/2026 | Modelo relacional 3FN, Diagrama E/R y Script DDL (con proveedores TIC en BD) | Diego (`dverdaguersebastian`) | `#2` (`02.`) | **COMPLETADO** | AD, SGE (en BD), PSP |
+| **Paso 3** | 29/10/2026 | Carga inicial JSON, configuración JDBC, render E/R y primer documento IPE II | Diego & Dani | `#7` (`03.`), `#3` (`05.`) | **COMPLETADO** *(ampliado en Paso 5)* | AD, SGE (en BD), IPE II |
+| **Paso 4** | 30/10/2026 | Capa de persistencia JPA/Hibernate, repositorios, Criteria API y guía de archivos | Diego (`dverdaguersebastian`) | `#8` (`04.`) | **COMPLETADO** | AD, PSP, SGE (en BD) |
+| **Paso 5** | 26/11/2026 | Ajuste práctico de Roadmap FP (60 % el 11/12), 20 CVEs, filtro por responsable, agregaciones, `mvnw` y fix H2 | Diego (`dverdaguersebastian`) | `#1`, `#2`, `#7`, `#8` + Project `#2` | **COMPLETADO** | AD, PSP, SGE (en BD), IPE II |
 
 ---
 
-#### 2. Justificación Técnica y Modular de la Estructura
+## 🧭 Matriz Resumen de Decisiones Técnicas (Alternativas Valoradas y Descartadas)
 
-Siguiendo el diseño del proyecto, se han definido y creado las siguientes carpetas:
+> *Útil tanto para el apartado de justificación técnica de la Memoria (Bloque A) como para responder a preguntas del tribunal ("¿Por qué lo hicisteis así y no de otra forma?").*
 
-```text
-vulnfollowup/
-├── backend/                  # API REST y lógica de negocio (PSP + AD + SGE)
-├── desktop-client/           # Cliente de escritorio / SPA Web en React/Vue/Angular (DI)
-├── android-app/              # Aplicación móvil Android para consulta y seguimiento (PMDM)
-├── database/                 # Scripts SQL DDL/DML, esquema y carga inicial (AD)
-├── data/                     # Conjunto de datos sintéticos/públicos JSON/CSV (AD + SGE)
-├── docs/                     # Documentación técnica y módulos transversales
-│   ├── api/                  # Documentación y especificación OpenAPI/REST (EN)
-│   ├── english/              # Glosario bilingüe, executive summary, guion y vídeo (Ampliación / Inglés Prof.)
-│   ├── ipe/                  # Lean Canvas, presupuesto, actas de seguimiento y portfolios (IPE II)
-│   ├── sge/                  # Modelo de proveedores TIC y diagrama de proceso BPMN DORA (SGE)
-│   ├── digitalizacion/       # Informe de madurez digital, flujo de datos y tecnologías habilitadoras
-│   └── sostenibilidad/       # Informe ODS, auditoría de consumo y decálogo de software sostenible
-├── .gitignore                # Reglas de exclusión para Git
-├── BITACORA.md               # Registro continuo de actividades y decisiones del proyecto
-└── README.md                 # Documento principal del repositorio en inglés
-```
-
-##### 📂 Detalle de cada módulo y carpeta:
-1. **`backend/` (PSP + AD + SGE):**
-   - Alojará el servicio HTTP/REST central, el modelo relacional/JPA, la lógica de validación de vectores CVSS (v3.1 y v4.0), concurrencia (hilos/ExecutorService) y subprocesos (`ProcessBuilder`).
-2. **`desktop-client/` (DI):**
-   - Contendrá el cliente web/escritorio para los roles `ADMIN` y `ANALYST`, con diseño WCAG 2.1 AA, dashboard gráfico de severidades y empaquetado (Electron/Docker Nginx).
-3. **`android-app/` (PMDM):**
-   - Contendrá la app nativa Android para consulta remota, cambio de estado de vulnerabilidades y caché local offline (Room/DataStore).
-4. **`database/` (AD):**
-   - Scripts de creación de tablas normalizadas, integridad referencial (claves foráneas, restricciones de unicidad) y transacciones.
-5. **`data/` (AD + SGE):**
-   - Ficheros fuente de prueba (JSON/CSV) con al menos 20 vulnerabilidades (sintéticas y públicas CVE) y activos/proveedores iniciales.
-6. **`docs/` (Módulos transversales y especificaciones):**
-   - `docs/api/`: Contratos de interfaz HTTP, ejemplos de petición/respuesta y códigos de estado.
-   - `docs/english/`: Glosario técnico bilingüe (mínimo 30 términos), *Executive Summary* para el cliente y material audiovisual.
-   - `docs/ipe/`: Plan de viabilidad, Lean Canvas, DAFO, estructura de costes/presupuesto y actas.
-   - `docs/sge/`: Documentación del proceso de homologación de proveedores TIC bajo el reglamento DORA.
-   - `docs/digitalizacion/`: Diagnóstico del sector financiero, matriz de riesgos y mapa de flujo de datos.
-   - `docs/sostenibilidad/`: Justificación ODS (8, 9, 12, 16), comparativas de huella digital antes/después y decálogo verde.
+| Decisión adoptada | Alternativa descartada | Por qué elegimos la opción adoptada |
+| :--- | :--- | :--- |
+| **Spring Boot 3 + Spring Data JPA / Hibernate** | JDBC puro con `PreparedStatement` manuales | Evita código repetitivo de mapeo fila-objeto en 7 entidades con relaciones N:M (`vulnerability_assets`) y 1:N (`cvss_assessments`), mantiene transacciones declarativas (`@Transactional`) y permite consultas dinámicas tipadas sin SQL concatenado. |
+| **Criteria API (`JpaSpecificationExecutor`)** | Concatenación dinámica de strings SQL o múltiples métodos `findBy...` | Combinar 5 filtros opcionales (severidad, estado, activo, responsable y rango de puntuación) generaría decenas de métodos explosivos o riesgo de SQL Injection. `Specification` compone solo los `JOIN`/`WHERE` necesarios y fuerza parámetros seguros (`?`) y `distinct(true)`. |
+| **MySQL en desarrollo/producción + H2 en tests** | Probar solo contra MySQL local o usar SQLite | Los tests `@DataJpaTest` con H2 en memoria se ejecutan de forma aislada y reproducible en cualquier PC sin levantar MySQL ni ensuciar datos reales, manteniendo compatibilidad sintáctica (`MODE=MySQL`). |
+| **`tic_providers` integrado en BD y E/R (`assets.provider_id`)** | Módulo ERP separado con flujo BPMN y CRUD complejo | Adapta el alcance a un proyecto realista de 2.º DAM (50 h de núcleo técnico): cumple DORA vinculando cada activo crítico con su proveedor TIC y fecha de revisión contractual directamente en el modelo relacional, sin sobreingeniería. |
+| **`@Enumerated(EnumType.STRING)` + `CHECK` SQL** | `@Enumerated(EnumType.ORDINAL)` (enteros 0, 1, 2...) | Si mañana se inserta un nuevo estado o rol en medio del enum, `ORDINAL` corrompería los datos existentes en BD; `STRING` hace legible la base de datos y coincide con las restricciones `CHECK` del DDL. |
+| **Configuración externalizada (`${ENV_VAR:default}`) + hashes BCrypt** | Credenciales fijas o contraseñas en texto plano | Cumple el apartado 10 de seguridad del enunciado: no se suben contraseñas reales al repositorio público y las cuentas de prueba utilizan formato hash BCrypt (`$2a$10$...`). |
+| **Despliegue ligero con `docker-compose.yml`** | Instaladores nativos complejos (Electron / Tauri) | Permite levantar MySQL + Backend + SPA Web de forma reproducible en la defensa final y en el equipo del evaluador sin problemas de dependencias del sistema operativo. |
 
 ---
 
-#### 3. Control de Versiones: Archivos `.gitkeep`
-Git ignora por diseño los directorios vacíos en el sistema de archivos. Para garantizar que la estructura requerida se clone y descargue de manera idéntica en cualquier entorno y equipo de trabajo sin perder carpetas, se ha incorporado un archivo vacío `.gitkeep` en cada una de las carpetas creadas.
+## 📝 Registro Detallado por Pasos
+
+### 🔹 Paso 1: Estructura del repositorio, `.gitignore` y documentación base
+
+- **Fecha:** 22 de octubre de 2026  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`)  
+- **Issue asociada:** `#1` (*01. Estructura del repositorio, .gitignore y bitácora*)  
+- **Estado:** ✅ Completado  
+- **Módulos implicados:** Acceso a Datos (AD), Programación de Servicios y Procesos (PSP), Transversales  
+
+#### 1. Qué se ha hecho
+1. Se creó la jerarquía de directorios siguiendo el apartado 12.3 del enunciado (`backend/`, `desktop-client/`, `android-app/`, `database/`, `data/`, `docs/` con subcarpetas `api/`, `english/`, `ipe/`, `digitalizacion/`, `sostenibilidad/`), usando `.gitkeep` para versionar carpetas inicialmente vacías.
+2. Se configuró un `.gitignore` multiplataforma que excluye compilados Java/Maven (`target/`), dependencias Frontend (`node_modules/`), artefactos Android (`.gradle/`, `local.properties`, `*.apk`), archivos de IDEs/SO y **archivos sensibles** (`.env`, `*.pem`, `*.key`, `*.jks`, `*.keystore`).
+3. Se redactó [`README.md`](./README.md) en inglés (estructura, visión DORA y enlace relativo a la bitácora) y se abrió este documento `BITACORA.md`.
+
+#### 2. Por qué se tomó esta decisión
+- Cumplir desde el día 1 con la organización exigida en el **Bloque B (35 % de la nota de archivos)** y evitar fugas accidentales de secretos o subida de binarios pesados al repositorio público (apartado 10 del enunciado).
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«Separamos desde el inicio backend, cliente web, app móvil, scripts SQL y datasets para que dos personas trabajen en paralelo sin pisarse archivos y cualquier evaluador encuentre todo a la primera».*
+- *Si preguntan por seguridad en Git:* señalar las reglas de exclusión de `.env`, claves privadas y certificados en `.gitignore`.
 
 ---
 
-#### 4. Configuración del Archivo `.gitignore`
-Se ha redactado y aplicado un fichero `.gitignore` exhaustivo adaptado a las tecnologías del proyecto:
-- **Java / Backend:** Exclusión de carpetas de compilación (`target/`, `build/`), binarios (`*.class`, `*.jar`, `*.war`) y archivos de empaquetado.
-- **Frontend / Cliente de Escritorio:** Exclusión de la carpeta masiva de dependencias `node_modules/`, logs de npm/yarn y carpetas de build/distribución (`dist/`, `out/`).
-- **Android:** Exclusión de ficheros generados por Gradle (`.gradle/`), archivos de configuración local privada (`local.properties`), cachés nativas (`.cxx/`) y artefactos generados (`*.apk`, `*.aab`).
-- **Entornos e IDEs:** Reglas para IntelliJ IDEA (`.idea/`), VS Code (`.vscode/` preservando configuraciones compartidas de equipo), Eclipse y NetBeans.
-- **Sistema Operativo:** Exclusión de archivos basura de Windows (`Thumbs.db`, `desktop.ini`) y macOS (`.DS_Store`).
-- **Seguridad y Cumplimiento DORA (Apartado 10 del enunciado):** Exclusión explícita de archivos de variables de entorno (`.env`), certificados privados (`*.pem`, `*.key`), almacenes de claves (`*.jks`, `*.keystore`) y bases de datos dinámicas locales, previniendo fugas de credenciales en el repositorio público.
+### 🔹 Paso 2: Diseño del Modelo Relacional (3FN), Diagrama E/R y Script DDL
+
+- **Fecha:** 26 de octubre de 2026  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`)  
+- **Issue asociada:** `#2` (*02. Modelo E/R, Esquema SQL y Proveedores TIC en BD*)  
+- **Estado:** ✅ Completado  
+- **Módulos implicados:** Acceso a Datos (AD), SGE (integrado en BD), Programación de Servicios y Procesos (PSP)  
+
+#### 1. Qué se ha hecho
+1. Se diseñó el modelo relacional normalizado en **Tercera Forma Normal (3FN)** documentado en [`database/DIAGRAMA_ER.md`](./database/DIAGRAMA_ER.md) y exportado visualmente en [`database/Diagrama_ER.png`](./database/Diagrama_ER.png).
+2. Se escribió el script SQL DDL reproducible [`database/schema.sql`](./database/schema.sql) con **8 tablas**, claves primarias autoincrementales, claves foráneas, restricciones `CHECK` e índices de rendimiento (`idx_vulnerabilities_status`, `idx_cvss_score_severity`, `idx_assets_provider`, `idx_audit_created`):
+
+| Tabla | Rol en el sistema | Relación clave e integridad |
+| :--- | :--- | :--- |
+| `users` | Cuentas `ADMIN`, `ANALYST`, `VIEWER` | `username` y `email` `UNIQUE`; `password_hash` BCrypt; `CHECK` en `role`. |
+| `tic_providers` | Proveedores TIC externos (DORA) | `criticality` (`BAJA`..`CRITICA`), referencia contractual y `contract_review_date`. |
+| `assets` | Activos técnicos (`API`, `BBDD`, etc.) | FK `provider_id -> tic_providers(id)` con `ON DELETE RESTRICT`. |
+| `vulnerabilities` | Catálogo CVE / código interno y estado | Ciclo mínimo obligatorio (`ABIERTA`, `PENDIENTE_REMEDIACION`, `RESUELTA`, `CERRADA`); FK opcional a `users`. |
+| `vulnerability_assets` | Tabla puente **N:M** | PK compuesta `(vulnerability_id, asset_id)` con `ON DELETE CASCADE`. |
+| `cvss_assessments` | Valoraciones CVSS Base (`3.1` / `4.0`) | `vector_string`, `base_score` (`CHECK 0.0..10.0`), `severity` y FK `ON DELETE CASCADE`. |
+| `remediation_comments` | Evidencias y cambios de estado (CU4/CU5) | Guarda `previous_status`, `new_status`, autor (`ON DELETE RESTRICT`) y comentario. |
+| `audit_logs` | Auditoría de operaciones críticas | Traza usuario (`ON DELETE SET NULL`), acción, entidad, detalle e IP. |
+
+#### 2. Por qué se tomó esta decisión
+- **Integración práctica de Proveedores TIC (SGE):** En lugar de duplicar datos del proveedor en cada activo o construir un módulo ERP aparte, se modeló `tic_providers` con FK desde `assets`. Con `ON DELETE RESTRICT` impedimos borrar un proveedor si todavía soporta activos activos, y con `ON DELETE CASCADE` en `cvss_assessments`, `remediation_comments` y `vulnerability_assets` evitamos registros huérfanos si se elimina una vulnerabilidad.
+- **Desacoplamiento de `cvss_assessments`:** Permite almacenar distintas valoraciones o conservar explícitamente los 3 datos obligatorios (versión `3.1`/`4.0`, vector Base y puntuación) separados de la descripción de la amenaza.
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«¿Por qué `vulnerability_assets` es una tabla intermedia?»* Porque una misma vulnerabilidad (como Log4Shell o XZ Utils) afecta a múltiples activos y un mismo activo puede tener varias vulnerabilidades abiertas (**relación N:M** exigida en el apartado 11.1).
+- *«¿Dónde se refleja DORA en la base de datos?»* En `tic_providers` vinculado a `assets`, en `remediation_comments` (evidencias de remediación con estado anterior/nuevo) y en `audit_logs`.
+- *«¿Por qué `ON DELETE RESTRICT` en `tic_providers` y `ON DELETE CASCADE` en `cvss_assessments`?»* Un proveedor tiene entidad propia y no debe desaparecer si hay activos asociados; una valoración CVSS no tiene sentido sin su vulnerabilidad padre.
 
 ---
 
-#### 5. Evidencias de Verificación
-- Estructura de carpetas verificada en el árbol de archivos.
-- Fichero `.gitignore` probado y validado.
-- Bitácora creada y enlazada.
+### 🔹 Paso 3: Datasets iniciales JSON, configuración JDBC y avance de IPE II
+
+- **Fecha:** 29 de octubre de 2026 *(ampliado y completado el 26/11/2026 en el Paso 5)*  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`) en datasets/BD y Dani Daroca (`danidaroca`) en el PDF de IPE II  
+- **Issues asociadas:** `#7` (`03.`), `#3` (`05.`)  
+- **Estado:** ✅ Completado  
+- **Módulos implicados:** Acceso a Datos (AD), SGE (en BD), IPE II  
+
+#### 1. Qué se ha hecho
+1. Se incorporó en [`data/`](./data/) el conjunto inicial de datos sintéticos y CVEs públicos desacoplados en JSON (ampliado en el Paso 5 para cumplir íntegramente el apartado 4.2 del enunciado):
+   - [`data/providers.json`](./data/providers.json): 3 proveedores TIC (`HostingSur S.L.`, `CloudShield Iberia S.L.`, `FinData Backup S.A.`).
+   - [`data/actives.json`](./data/actives.json): 5 activos tecnológicos (`API de pagos`, `Base de datos Clientes`, `Servidor de Aplicaciones Core`, `Portal Web Banca Empresas`, `Servicio de Auditoría y Logs`).
+   - [`data/users.json`](./data/users.json): 3 cuentas de demostración (`ADMIN`, `ANALYST`, `VIEWER`) con hashes BCrypt.
+   - [`data/vulnerabilities.json`](./data/vulnerabilities.json): **20 vulnerabilidades** (mezcla de CVEs públicos reales y registros sintéticos `VFU-2026-...`, versiones CVSS `3.1` y `4.0`, todos los estados y severidades).
+2. Se añadió [`database/seed_initial.sql`](./database/seed_initial.sql) para carga SQL idempotente (`INSERT IGNORE`) y se dejó un único fichero de configuración JDBC en `backend/src/main/resources/application.properties` (eliminando la copia duplicada que existía en `data/`).
+3. Dani incorporó en [`docs/ipe/VulnFollowUp - Plan de Negocio y Analisis Estrategico DAFO.pdf`](./docs/ipe/VulnFollowUp%20-%20Plan%20de%20Negocio%20y%20Analisis%20Estrategico%20DAFO.pdf) el Lean Canvas, comparativa de 3 competidores, matriz DAFO y análisis CAME.
+
+#### 2. Por qué se tomó esta decisión
+- El Caso de Uso **CU1 (Preparar el entorno)** y el apartado 4.2 prohíben depender de introducir 20 registros a mano en la defensa: los ficheros JSON externos permiten arrancar cualquier entorno limpio de demostración en segundos, y mantener una única fuente de configuración en `backend/src/main/resources/application.properties` evita inconsistencias.
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«Todos los datos de prueba son sintéticos o CVEs públicos documentados (como `CVE-2024-3094` o `CVE-2021-44228`); jamás escaneamos sistemas reales ni guardamos datos personales reales»* (cumplimiento del apartado 1 y 10).
+- *«El fichero `vulnerabilities.json` incluye tanto CVSS v3.1 como v4.0 para demostrar la validación estricta de prefijo de vector (`CVSS:3.1/` vs `CVSS:4.0/`) y escala cualitativa»*.
 
 ---
 
-### 🔹 Paso 2: Diseño del Modelo Relacional, Diagrama ER y Script DDL
+### 🔹 Paso 4: Capa de Persistencia JPA/Hibernate, Repositorios y Filtrado Dinámico (Criteria API)
 
-- **Fecha:** 26 de octubre de 2026
-- **Responsable:** Equipo de desarrollo VulnFollowUp
-- **Estado:** ✅ Completado con éxito
-- **Módulos Implicados:** Acceso a Datos (AD), Sistemas de Gestión Empresarial (SGE), Programación de Servicios y Procesos (PSP)
+- **Fecha:** 30 de octubre de 2026  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`)  
+- **Issue asociada:** `#8` (*04. Capa de Persistencia JPA/Hibernate y Filtros Criteria API*)  
+- **Estado:** ✅ Completado  
+- **Módulos implicados:** Acceso a Datos (AD), Programación de Servicios y Procesos (PSP), SGE (en BD)  
 
-#### 1. Objetivos del paso
-1. Modelar formalmente las entidades requeridas por el enunciado en Tercera Forma Normal (3FN): **usuarios con roles**, **activos**, **vulnerabilidades**, **valoraciones CVSS** y **proveedores TIC**.
-2. Diseñar un diagrama Entidad-Relación visual en sintaxis Mermaid y elaborar el diccionario de datos detallado con tipos, restricciones de clave y nulabilidad.
-3. Generar el script SQL DDL reproducible (`database/schema.sql`) para la inicialización y creación de tablas e índices en el gestor relacional.
-4. Cumplir estrictamente con los requisitos normativos del marco **DORA (Reglamento UE 2022/2554)** y los casos de uso obligatorios (CU1, CU2, CU3, CU4, CU5).
+#### 1. Qué se ha hecho
+1. **Proyecto Maven (`backend/pom.xml`):** Spring Boot `3.3.4` con Java `21`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `spring-boot-starter-json`, conector MySQL y H2 en ámbito `test`.
+2. **Enums y Entidades ORM:** 7 enums (`Role`, `Criticality`, `Environment`, `AssetStatus`, `VulnerabilityStatus`, `CvssVersion`, `Severity`) y 7 entidades JPA alineadas columna por columna con `schema.sql`, con métodos helper de sincronización bidireccional (`addAsset`/`removeAsset`, `addCvssAssessment`, `addRemediationComment`) y `FetchType.LAZY` por defecto.
+3. **Repositorios desacoplados:** 7 interfaces Spring Data JPA (`UserRepository`, `TicProviderRepository`, `AssetRepository`, `CvssAssessmentRepository`, `RemediationCommentRepository`, `AuditLogRepository`, `VulnerabilityRepository`) separadas de la lógica de negocio (`VulnerabilityService` / `VulnerabilityServiceImpl`).
+4. **Filtrado dinámico con Criteria API:** `VulnerabilityFilter` (Java `record` inmutable con validación de rango `0.0–10.0`) y `VulnerabilitySpecification` para combinar de forma opcional **severidad**, **estado**, **activo afectado**, **responsable asignado** y **rango de puntuación Base**.
+5. **Agregaciones y pruebas automatizadas:** Consultas JPQL agregadas para el dashboard (`countGroupedByStatus`, `countGroupedBySeverity`) y batería de pruebas en H2 (`VulnerabilityRepositoryTest`). Además, se creó [`EXPLICACION_ARCHIVOS.md`](./EXPLICACION_ARCHIVOS.md) como guía de estudio del código backend.
 
----
+#### 2. Por qué se tomó esta decisión
+- **Separación estricta DAO/Repositorio vs Servicio:** El apartado 11.1 exige repositorios separados de la lógica de negocio; así los controladores REST futuros (`#10`) hablarán con `VulnerabilityService` (que gestiona `@Transactional` y reglas como registrar `RemediationComment` al cambiar de estado) y no directamente con Hibernate.
+- **Carga `LAZY` + `open-in-view=false`:** Evita el problema *N+1* y consultas ocultas durante la serialización HTTP, manteniendo el control exacto de cuándo se cargan relaciones.
+- **Seguridad en `User.toString()`:** Se omitió `passwordHash` del `toString()` para que ningún log imprima hashes o datos sensibles.
 
-#### 2. Entidades Modeladas y Justificación Técnica
-
-| Entidad / Tabla | Módulo Principal | Justificación Técnica y de Negocio |
-| :--- | :---: | :--- |
-| **`users`** | PSP / Seguridad | Almacenamiento seguro de usuarios con perfiles (`ADMIN`, `ANALYST`, `VIEWER`). Contraseñas con hash seguro y salt (BCrypt) sin texto plano (apartado 10). |
-| **`tic_providers`** | SGE (DORA) | Gestión de dependencias de terceros prestadores TIC (artículos de DORA): criticidad, referencia contractual, fecha periódica de revisión y contactos de emergencia. |
-| **`assets`** | AD / SGE | Activos tecnológicos (API, servidor, BBDD) con entorno, responsable técnico y vinculación a proveedor TIC externo (FK). |
-| **`vulnerabilities`** | AD / PSP | Catálogo de vulnerabilidades (CVE / código interno), título, descripción, fechas y ciclo de remediación (`ABIERTA`, `PENDIENTE_REMEDIACION`, `RESUELTA`, `CERRADA`). |
-| **`vulnerability_assets`** | AD | Tabla asociativa que implementa la relación de cardinalidad **N:M** obligatoria: una vulnerabilidad puede afectar a varios activos y un activo puede tener múltiples vulnerabilidades. |
-| **`cvss_assessments`** | AD / PSP | Registro desacoplado de evaluaciones métricas CVSS Base (versiones `3.1` y `4.0`), vector completo, puntuación numérica (0.0 a 10.0) y severidad cualitativa coherente. |
-| **`remediation_comments`** | AD / PSP | Histórico auditable de comentarios y evidencias aportadas durante las transiciones de estado de una vulnerabilidad (CU4 y CU5). |
-| **`audit_logs`** | PSP / Seguridad | Registro inmutable de eventos y operaciones en el sistema para trazabilidad y control de concurrencia. |
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«Si el tribunal pide explicar una consulta compleja (indicador Bloque C de Acceso a Datos):»* enseñar `VulnerabilitySpecification.filterBy(...)`: explicar cómo comprueba qué campos del `VulnerabilityFilter` no son nulos, añade solo los `JOIN` necesarios (`assets` para N:M, `cvssAssessments` para 1:N), activa `query.distinct(true)` para que una vulnerabilidad que afecta a 2 activos no salga duplicada, y parametriza todo con `CriteriaBuilder` para impedir **SQL Injection**.
+- *«¿Por qué `VulnerabilityFilter` valida que `minScore <= maxScore` en su constructor compacto?»* Para aplicar *fail-fast* antes incluso de lanzar una consulta inútil a la base de datos.
 
 ---
 
-#### 3. Reglas de Integridad y Optimización Aplicadas
-- **Claves Primarias y Foráneas:** Garantizan la integridad referencial sin permitir registros huérfanos. Se implementan políticas `ON DELETE CASCADE` para tablas dependientes de composición (comentarios y valoraciones de una vulnerabilidad) y `ON DELETE RESTRICT` para evitar borrar proveedores con activos en producción.
-- **Restricciones `CHECK`:** Aseguran que valores como roles (`ADMIN`, `ANALYST`, `VIEWER`), estados de remediación y rangos numéricos de puntuación CVSS (`base_score BETWEEN 0.0 AND 10.0`) sean validados a nivel de base de datos antes de persistir.
-- **Índices de Alto Rendimiento:** Se crean índices específicos en columnas de filtrado frecuente (`status`, `base_score`, `severity`, `provider_id`) para maximizar el rendimiento de las consultas agregadas del Dashboard y los filtros combinados.
+### 🔹 Paso 5: Reestructuración del Roadmap FP, Correcciones Técnicas y Verificación de Tests
+
+- **Fecha:** 26 de noviembre de 2026  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`)  
+- **Issues / Tablero afectados:** Project `#2` (GitHub Roadmap), `#1`, `#2`, `#7`, `#8`  
+- **Estado:** ✅ Completado y verificado  
+- **Módulos implicados:** Acceso a Datos (AD), Programación de Servicios y Procesos (PSP), SGE (en BD), IPE II  
+
+#### 1. Qué se ha hecho
+1. **Reorganización realista del Roadmap (GitHub Project `#2`):**
+   - Se consolidaron las 30 microtareas iniciales en **18 tareas prácticas** adaptadas a 2.º DAM, organizadas en **4 Milestones** (`M1` Cimientos → `M4` Defensa Final en febrero de 2027).
+   - Se simplificó el requisito de **Proveedores TIC (SGE)** integrándolo en el modelo E/R, BD (`tic_providers`) y consulta ligera en API en lugar de mantener un módulo ERP/BPMN aislado (cerrando `#5` y `#11` como no planificadas).
+   - Se distinguió visualmente (campo `Entrega`, etiquetas y vista filtrada dedicada) el **alcance mínimo del 60 % para la pre-entrega del 11 de diciembre de 2026** (**12/18 tareas = 66,7 %**, **45h/70h = 64,3 %**).
+2. **Corrección de bugs y huecos detectados en auditoría del repo:**
+   - **Fix crítico en tests H2:** Se eliminó `spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect` de `backend/src/main/resources/application.properties` (estaba pisando al dialecto H2 de pruebas y haciendo fallar todos los tests con `engine=InnoDB` en H2).
+   - **Completado de `data/` y `database/seed_initial.sql`:** Ampliado `vulnerabilities.json` de 1 a **20 registros coherentes**, `providers.json` a 3, `actives.json` a 5, creado `users.json` (3 roles con hash BCrypt), añadido `seed_initial.sql` y eliminado el `data/application.properties` obsoleto.
+   - **Completado de filtros y agregaciones:** Añadido el filtro faltante por responsable (`assignedToUserId`) en `VulnerabilityFilter` y `VulnerabilitySpecification`, más `countGroupedByStatus` / `countGroupedBySeverity` en `VulnerabilityRepository` y `VulnerabilityService`.
+   - **Reproducibilidad y documentación:** Generado **Maven Wrapper** (`backend/mvnw`, `backend/mvnw.cmd`), añadido `InitialDatasetsIntegrityTest` (valida automáticamente los 4 JSON y la coherencia CVSS v3.1/v4.0) y corregidos todos los enlaces locales absolutos (`file:///c:/...`) a rutas relativas en `README.md` y `EXPLICACION_ARCHIVOS.md`.
+
+#### 2. Por qué se tomó esta decisión
+- Al ejecutar la suite Maven por primera vez se detectó que el dialecto MySQL forzado rompía los tests en H2, y que `vulnerabilities.json` solo tenía 1 entrada frente al mínimo de 20 exigido por el enunciado. Corregirlo antes de programar los endpoints REST (`#9` y `#10`) garantiza construir la API sobre una base probada y reproducible con `./mvnw.cmd test` en cualquier ordenador del profesorado (**Bloque B: "El entregable funciona de forma inmediata y reproducible"**).
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«¿Cómo garantizáis que el proyecto compila y pasa sus pruebas en el equipo del tribunal sin instalar Maven?»* Incluimos el **Maven Wrapper (`mvnw` / `mvnw.cmd`)** y una base H2 en memoria para tests, además de `InitialDatasetsIntegrityTest` que valida automáticamente que los 20 CVEs cumplen la escala CVSS del estándar.
+- *«¿Por qué organizasteis el proyecto en 18 tareas con un hito del 66,7 % el 11 de diciembre?»* Aplicamos gestión ágil adaptada al calendario real de 2.º DAM, priorizando el núcleo funcional extremo a extremo (BD + API REST + SPA Web) antes de añadir la app Android y la memoria final.
 
 ---
 
-#### 4. Entregables Generados en este Paso
-1. `database/DIAGRAMA_ER.md`: Documento técnico exhaustivo con el diagrama Mermaid navegable, diccionario de datos y justificaciones de diseño.
-2. `database/schema.sql`: Script DDL estándar y reproducible para la creación de todas las tablas e índices.
-3. Actualización de `BITACORA.md`: Registro documental de trazabilidad.
-
----
-
-### 29/10/2026 - Incorporación de datasets iniciales (JSON), configuración de conexión, renderizado del diagrama ER y análisis DAFO
-* **Archivos afectados:** `data/actives.json`, `data/application.properties`, `data/providers.json`, `data/vulnerabilities.json`, `database/Diagrama_ER.png`, `docs/ipe/VulnFollowUp - Plan de Negocio y Analisis Estrategico DAFO.pdf`
-* **Qué se ha hecho:** 
-  1. Se han creado los ficheros de inicialización y carga de datos sintéticos/públicos en formato JSON dentro de `data/`:
-     - `actives.json`: Define los activos iniciales de prueba para el cliente financiero, incluyendo la pasarela `API de pagos` (entorno `PRODUCCION`, vinculada al proveedor ID 1) y el activo interno `Base de datos Clientes` (entorno `PREPRODUCCION`).
-     - `providers.json`: Estructura la ficha del proveedor TIC externo `HostingSur S.L.` con criticidad `ALTA`, contrato `CT-2025-09A`, fecha límite de revisión periódica en diciembre de 2026 y canales de contacto técnico y soporte.
-     - `vulnerabilities.json`: Inicializa el catálogo de amenazas con el registro crítico `CVE-2024-3094` (puerta trasera en XZ Utils), estado inicial `ABIERTA`, valoración CVSS v3.1 con vector `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H`, puntuación Base 10.0, severidad `CRITICA` y mapeo de los activos afectados (`[1, 2]`).
-  2. Se ha creado el archivo de configuración `data/application.properties` con los parámetros de conexión JDBC para Spring Boot (`spring.datasource.url=jdbc:mysql://localhost:3306/vulnfollowup_db`, usuario y contraseña de entorno de desarrollo seguro).
-  3. Se ha incorporado en `database/Diagrama_ER.png` la representación gráfica exportada en imagen de alta resolución del modelo Entidad-Relación relacional diseñado en el Paso 2.
-  4. Se ha incorporado y ubicado en la carpeta correspondiente `docs/ipe/` el documento formal `VulnFollowUp - Plan de Negocio y Analisis Estrategico DAFO.pdf`.
-* **Por qué se ha hecho (Justificación):** 
-  - **Cumplimiento del apartado 4.2 (Carga inicial y registro de información) y Caso de Uso CU1 (Preparar el entorno):** La aplicación requiere disponer de archivos iniciales desacoplados para poblar la base de datos con activos, proveedores y vulnerabilidades sin obligar al usuario a introducirlos manualmente desde formularios en cada despliegue o prueba.
-  - **Cumplimiento normativo DORA y módulo SGE (apartados 4 y 11.5):** La inclusión de `providers.json` y su vinculación con `actives.json` modela de forma efectiva la supervisión de riesgos y dependencias de terceros prestadores de servicios TIC que exige el Reglamento (UE) 2022/2554.
-  - **Entregables de IPE II (apartados 11.8 y 12.2):** El análisis DAFO y plan de negocio constituye una de las evidencias obligatorias para justificar la viabilidad de la plataforma como servicio ante entidades financieras.
-  - **Accesibilidad y visualización documental (Bloque B):** La imagen PNG del diagrama ER asegura la consulta visual directa del esquema de datos para evaluadores y miembros del equipo en cualquier visor sin dependencia del motor de renderizado Mermaid.
-
----
-
-### 🔹 Paso 4: Implementación de la Capa de Persistencia (Acceso a Datos)
-* **Fecha:** 30 de octubre de 2026
-* **Responsable:** Equipo Backend VulnFollowUp
-* **Estado:** ✅ Completado con éxito
-* **Módulos Implicados:** Acceso a Datos (AD), Programación de Servicios y Procesos (PSP), Sistemas de Gestión Empresarial (SGE)
-* **Archivos afectados:** 
-  - `backend/pom.xml`
-  - `backend/src/main/resources/application.properties`
-  - `backend/src/main/java/es/nebrija/vulnfollowup/model/enums/*` (`Role`, `Criticality`, `Environment`, `AssetStatus`, `VulnerabilityStatus`, `CvssVersion`, `Severity`)
-  - `backend/src/main/java/es/nebrija/vulnfollowup/model/entity/*` (`User`, `TicProvider`, `Asset`, `Vulnerability`, `CvssAssessment`, `RemediationComment`, `AuditLog`)
-  - `backend/src/main/java/es/nebrija/vulnfollowup/repository/*` (`UserRepository`, `TicProviderRepository`, `AssetRepository`, `CvssAssessmentRepository`, `RemediationCommentRepository`, `AuditLogRepository`, `VulnerabilityRepository`)
-  - `backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/*` (`VulnerabilityFilter`, `VulnerabilitySpecification`)
-  - `backend/src/main/java/es/nebrija/vulnfollowup/service/*` (`VulnerabilityService`, `VulnerabilityServiceImpl`)
-  - `backend/src/test/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepositoryTest.java`
-* **Qué se ha hecho:**
-  1. **Elección y configuración tecnológica:** Selección fundamentada de **Spring Data JPA / Hibernate (JPA 3.1 / Jakarta Persistence)** sobre JDBC puro para la gestión de entidades complejas, ciclos de vida y consultas tipadas seguras. Configuración de `pom.xml`, pool HikariCP y propiedades JPA en `application.properties`.
-  2. **Mapeo Objeto-Relacional (ORM):** Creación de las 7 entidades del modelo relacional conforme a `schema.sql` y `DIAGRAMA_ER.md`, asegurando:
-     - Relación N:M entre `Vulnerability` y `Asset` con `@JoinTable` sobre `vulnerability_assets` y métodos helper bidireccionales (`addAsset`, `removeAsset`).
-     - Relaciones 1:N de composición con `CvssAssessment` y `RemediationComment` con cascada total (`CascadeType.ALL`) y `orphanRemoval = true`.
-     - Relaciones N:1 con proveedores TIC (`TicProvider`) y analistas (`User`).
-     - Enums persistidos con `@Enumerated(EnumType.STRING)` alineados con las restricciones `CHECK` DDL.
-  3. **Desacoplamiento mediante Repositorios:** Creación de interfaces de repositorio que extienden `JpaRepository` y `JpaSpecificationExecutor`, aislando el acceso a datos del dominio.
-  4. **Filtrado dinámico seguro con Criteria API:** Creación del DTO inmutable `VulnerabilityFilter` y la especificación `VulnerabilitySpecification`. Permite búsquedas combinando de manera opcional: severidad CVSS, estado de remediación, activo afectado y rango de puntuación Base CVSS, garantizando protección absoluta frente a SQL Injection y control de unicidad (`distinct`).
-  5. **Capa de Servicio y Pruebas Unitarias/Integración:** Implementación de `VulnerabilityService` y suite de pruebas `VulnerabilityRepositoryTest` sobre base de datos en memoria H2.
-* **Por qué se ha hecho (Justificación):**
-  - Cumplimiento de los requisitos de persistencia del módulo de Acceso a Datos (AD) y DORA (trazabilidad y severidad técnica CVSS v3.1/v4.0).
-  - Máxima seguridad operativa (evitando SQL Injection mediante parámetros de `CriteriaBuilder`) y rendimiento óptimo mediante carga perezosa (`FetchType.LAZY`).
-
----
-
-*(Las siguientes entradas se añadirán consecutivamente a medida que se ejecuten los siguientes pasos del proyecto).*
-
-
+*(Las siguientes entradas se añadirán consecutivamente al completar el Importador JSON `#9`, la API REST `#10` y el resto de hitos del Roadmap).*

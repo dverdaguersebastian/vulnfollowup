@@ -36,6 +36,12 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
+        <!-- Jackson JSON para lectura y validación de datasets iniciales (CU1) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-json</artifactId>
+        </dependency>
+
         <!-- Conector MySQL para producción / desarrollo -->
         <dependency>
             <groupId>com.mysql</groupId>

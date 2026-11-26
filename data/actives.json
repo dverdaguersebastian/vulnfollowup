@@ -6,8 +6,8 @@
     "environment": "PRODUCCION",
     "manager": "Ana López",
     "status": "ACTIVO",
-    "provider_id": 1, 
-    "description": "API principal para la pasarela de pagos con tarjeta."
+    "provider_id": 2,
+    "description": "API principal para la pasarela de pagos con tarjeta y validación PSD2."
   },
   {
     "id": 2,
@@ -16,7 +16,37 @@
     "environment": "PREPRODUCCION",
     "manager": "Carlos Ruiz",
     "status": "ACTIVO",
+    "provider_id": 3,
+    "description": "Copia anonimizada y sincronizada para entornos de pruebas y auditoría."
+  },
+  {
+    "id": 3,
+    "name": "Servidor de Aplicaciones Core",
+    "type": "SERVIDOR_APP",
+    "environment": "PRODUCCION",
+    "manager": "Elena Martín",
+    "status": "ACTIVO",
+    "provider_id": 1,
+    "description": "Contenedor JVM principal que ejecuta la lógica de negocio financiera."
+  },
+  {
+    "id": 4,
+    "name": "Portal Web Banca Empresas",
+    "type": "WEB",
+    "environment": "PRODUCCION",
+    "manager": "Ana López",
+    "status": "ACTIVO",
+    "provider_id": 1,
+    "description": "Aplicación web SPA para gestión de tesorería de clientes corporativos."
+  },
+  {
+    "id": 5,
+    "name": "Servicio de Auditoría y Logs",
+    "type": "SERVICIO",
+    "environment": "DESARROLLO",
+    "manager": "Carlos Ruiz",
+    "status": "MANTENIMIENTO",
     "provider_id": null,
-    "description": "Copia sincronizada para entornos de pruebas."
+    "description": "Microservicio interno para recolección centralizada de trazas y evidencias."
   }
 ]

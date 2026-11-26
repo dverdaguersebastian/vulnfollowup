@@ -13,7 +13,7 @@ Para no perderte entre tantas carpetas y nombres técnicos, imagina que nuestro 
 1. **La Base de Datos (MySQL):** Es la despensa y el almacén donde se guardan físicamente todos los datos.
 2. **Las Entidades (`model/entity`):** Son los ingredientes clasificados (carne, verdura, salsa). En código, representan las filas de las tablas.
 3. **Los Enums (`model/enums`):** Son las etiquetas fijas (ej. "fresco", "congelado", "caducado"). Evitan que alguien invente una etiqueta no permitida.
-4. **Los Repositorios (`repository`):** Son los mozos de almacén. Son los únicos que tienen las llaves de la despensa. Si la cocina necesita algo, se lo pide a ellos con frases como *"dame las vulnerabilidades abiertas"* o *"guarda este comentario"*.
+4. **Los Repositorios (`repository`):** Son los mozos de almacén. Son los únicos que tienen las llaves de la despensa. Si la cocina necesita algo, se lo pide a ellos con frases como *"dame las vulnerabilidades abiertas"* o *"cuenta cuántas hay por estado"*.
 5. **El Filtro y la Especificación (`specification`):** Es la hoja de pedido personalizada. Si un cliente pide *"platos picantes, sin gluten y que cuesten menos de 10 €"*, este componente se asegura de traducir esa petición a un lenguaje exacto y seguro para que el mozo de almacén no traiga nada que no corresponda ni sufra robos (*inyección SQL*).
 6. **El Servicio (`service`):** Es el Chef principal. Recibe la comanda, comprueba que se cumplan las reglas (ej. no se puede cerrar una vulnerabilidad sin dejar un comentario justificativo) y le pide a los mozos de almacén los datos necesarios para cocinar la respuesta.
 
@@ -23,11 +23,12 @@ Para no perderte entre tantas carpetas y nombres técnicos, imagina que nuestro 
 
 ```text
 backend/
+├── mvnw / mvnw.cmd                                       # 0. Maven Wrapper para ejecutar sin instalar Maven
 ├── pom.xml                                               # 1. Lista de la compra del proyecto (dependencias)
 └── src/
     ├── main/
     │   ├── resources/
-    │   │   └── application.properties                    # 2. Configuración secreta y conexión a MySQL
+    │   │   └── application.properties                    # 2. Configuración externalizada y conexión a MySQL
     │   └── java/es/nebrija/vulnfollowup/
     │       ├── VulnFollowUpApplication.java              # 3. El botón de encendido del backend
     │       │
@@ -56,7 +57,7 @@ backend/
     │       │   ├── CvssAssessmentRepository.java
     │       │   ├── RemediationCommentRepository.java
     │       │   ├── AuditLogRepository.java
-    │       │   ├── VulnerabilityRepository.java          # El repositorio principal con soporte dinámico
+    │       │   ├── VulnerabilityRepository.java          # Repositorio principal (Specification + agregaciones)
     │       │   └── specification/
     │       │       ├── VulnerabilityFilter.java          # La caja donde metes los filtros opcionales
     │       │       └── VulnerabilitySpecification.java   # El traductor de filtros a consultas SQL seguras
@@ -67,63 +68,67 @@ backend/
     │
     └── test/                                             # 8. Las pruebas para demostrar que no falla
         ├── resources/application-test.properties         # Configuración de base de datos volátil H2
-        └── java/.../VulnerabilityRepositoryTest.java     # Batería de pruebas automáticas
+        └── java/es/nebrija/vulnfollowup/
+            ├── data/InitialDatasetsIntegrityTest.java    # Valida los 4 JSON de ../data/ y coherencia CVSS
+            └── repository/VulnerabilityRepositoryTest.java # Batería de 10 pruebas en H2
 ```
 
 ---
 
 ## 📂 3. Explicación Masticada de Todos y Cada Uno de los Archivos
 
-### 📦 3.1. Archivos de Configuración y Arranque
+### 📦 3.1. Archivos de Configuración, Wrapper y Arranque
 
-#### 📄 [`pom.xml`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/pom.xml)
-- **¿Qué es?:** Es el archivo de configuración de Maven (la herramienta que construye y compila el proyecto Java).
-- **¿Para qué sirve?:** Contiene la lista de librerías externas que necesita el backend para funcionar: Spring Boot (el motor general), Spring Data JPA y Hibernate (para no picar SQL a mano), el conector oficial de MySQL y la base de datos en memoria H2 para hacer pruebas sin romper nada real.
-- **En lenguaje sencillo:** Es la *lista de la compra*. Le dice a Java qué librerías tiene que descargar de Internet para que el código funcione.
+#### 📄 [`mvnw.cmd`](./backend/mvnw.cmd) y [`mvnw`](./backend/mvnw)
+- **¿Qué son?:** El **Maven Wrapper** oficial del proyecto.
+- **¿Para qué sirven?:** Permiten que cualquier miembro del equipo o el tribunal ejecute `.\mvnw.cmd test` (Windows) o `./mvnw test` (Linux/macOS) sin tener Maven previamente instalado en su ordenador. Garantiza la reproducibilidad inmediata que evalúa el Bloque B.
 
-#### 📄 [`backend/src/main/resources/application.properties`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/resources/application.properties)
+#### 📄 [`pom.xml`](./backend/pom.xml)
+- **¿Qué es?:** El archivo de configuración de Maven (la herramienta que construye y compila el proyecto Java).
+- **¿Para qué sirve?:** Contiene la lista de librerías externas necesarias para el backend: Spring Boot `3.3.4` (motor general), Spring Data JPA y Hibernate (ORM), Bean Validation, Jackson JSON (`spring-boot-starter-json`), el conector oficial de MySQL y la base de datos en memoria H2 para pruebas.
+- **En lenguaje sencillo:** Es la *lista de la compra*. Le dice a Java qué librerías descargar para compilar y probar el código.
+
+#### 📄 [`backend/src/main/resources/application.properties`](./backend/src/main/resources/application.properties)
 - **¿Qué es?:** El cuaderno de ajustes del servidor.
-- **¿Para qué sirve?:** Le indica a Spring Boot dónde está la base de datos MySQL (`localhost:3306/vulnfollowup_db`), cuál es el usuario (`usuario_prueba`) y la contraseña, cuántas conexiones abiertas puede mantener a la vez (HikariCP pool) y que muestre en la consola de comandos las consultas SQL formateadas para poder depurar fallos fácilmente.
-- **En lenguaje sencillo:** Las *credenciales y la dirección* para que Java sepa cómo y dónde llamar a la puerta de MySQL.
+- **¿Para qué sirve?:** Configura el puerto HTTP (`8080`), la conexión externalizada a MySQL mediante variables de entorno (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, evitando guardar contraseñas reales en el repositorio), las rutas a los JSON iniciales (`../data/*.json`), el pool HikariCP y la autodetección de dialecto de Hibernate 6 (sin forzar `MySQLDialect` para no romper H2 en pruebas).
 
-#### 📄 [`VulnFollowUpApplication.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/VulnFollowUpApplication.java)
+#### 📄 [`VulnFollowUpApplication.java`](./backend/src/main/java/es/nebrija/vulnfollowup/VulnFollowUpApplication.java)
 - **¿Qué es?:** La clase Java que contiene el método `public static void main(String[] args)`.
-- **¿Para qué sirve?:** Es el interruptor general. Cuando ejecutas esta clase, Spring Boot se despierta, lee el `application.properties`, se conecta a MySQL, escanea todas las entidades y repositorios y deja el backend listo para recibir peticiones.
-- **En lenguaje sencillo:** El *botón de START* del backend.
+- **¿Para qué sirve?:** Es el interruptor general. Cuando ejecutas esta clase, Spring Boot se despierta, lee `application.properties`, se conecta a MySQL, escanea todas las entidades y repositorios y deja el backend listo.
 
 ---
 
 ### 🏷️ 3.2. Enums (`model/enums/`): El vocabulario cerrado del sistema
 
-Los *Enums* sirven para evitar que la gente cometa faltas de ortografía o meta datos erróneos en columnas clave. Si una vulnerabilidad solo puede estar en 4 estados, un Enum impide físicamente que alguien escriba `"EN_PROCESO"` o `"ARREGLAO"`. Coinciden exactamente con las restricciones `CHECK` que pusimos en el [schema.sql](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/database/schema.sql).
+Los *Enums* impiden introducir valores erróneos o faltas de ortografía en columnas clave y coinciden exactamente con las restricciones `CHECK` del archivo [schema.sql](./database/schema.sql).
 
-#### 📄 [`Role.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Role.java)
+#### 📄 [`Role.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Role.java)
 - **Valores:** `ADMIN`, `ANALYST`, `VIEWER`.
 - **Qué hace:** Define los tres tipos de usuario del sistema para el control de acceso (RBAC).
 
-#### 📄 [`Criticality.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Criticality.java)
+#### 📄 [`Criticality.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Criticality.java)
 - **Valores:** `BAJA`, `MEDIA`, `ALTA`, `CRITICA`.
-- **Qué hace:** Mide la importancia de un proveedor informático externo (proveedor TIC) según las normas europeas de resiliencia financiera (marco DORA).
+- **Qué hace:** Mide la importancia de un proveedor informático externo (proveedor TIC) según el marco europeo de resiliencia financiera (DORA).
 
-#### 📄 [`Environment.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Environment.java)
+#### 📄 [`Environment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Environment.java)
 - **Valores:** `PRODUCCION`, `PREPRODUCCION`, `DESARROLLO`.
-- **Qué hace:** Indica en qué entorno real está funcionando un activo (ej. una API en `PRODUCCION` es crítica para el banco; en `DESARROLLO` es solo para pruebas internas).
+- **Qué hace:** Indica en qué entorno real funciona un activo.
 
-#### 📄 [`AssetStatus.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/enums/AssetStatus.java)
+#### 📄 [`AssetStatus.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/AssetStatus.java)
 - **Valores:** `ACTIVO`, `INACTIVO`, `MANTENIMIENTO`.
 - **Qué hace:** Refleja la salud operativa de un servidor, aplicación o base de datos.
 
-#### 📄 [`VulnerabilityStatus.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/enums/VulnerabilityStatus.java)
+#### 📄 [`VulnerabilityStatus.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/VulnerabilityStatus.java)
 - **Valores:** `ABIERTA`, `PENDIENTE_REMEDIACION`, `RESUELTA`, `CERRADA`.
-- **Qué hace:** Es el semáforo del ciclo de vida de la vulnerabilidad. Nace `ABIERTA`, pasa a `PENDIENTE_REMEDIACION` mientras se trabaja el parche, `RESUELTA` cuando se aplica y `CERRADA` tras pasar la auditoría final.
+- **Qué hace:** Es el semáforo del ciclo de vida de la vulnerabilidad desde que entra hasta que se verifica su cierre.
 
-#### 📄 [`CvssVersion.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/enums/CvssVersion.java)
+#### 📄 [`CvssVersion.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/CvssVersion.java)
 - **Valores:** `V3_1 ("3.1")`, `V4_0 ("4.0")`.
-- **Qué hace:** Guarda la versión del cálculo estándar de ciberseguridad utilizado para valorar la amenaza.
+- **Qué hace:** Guarda la versión del estándar CVSS Base utilizado para valorar la amenaza.
 
-#### 📄 [`Severity.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Severity.java)
+#### 📄 [`Severity.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Severity.java)
 - **Valores:** `NINGUNA`, `BAJA`, `MEDIA`, `ALTA`, `CRITICA`.
-- **Qué hace:** La gravedad cualitativa estándar que se le asigna a una vulnerabilidad en función de su nota numérica del 0 al 10.
+- **Qué hace:** Gravedad cualitativa estándar asociada a la puntuación numérica Base (0,0 a 10,0).
 
 ---
 
@@ -131,152 +136,140 @@ Los *Enums* sirven para evitar que la gente cometa faltas de ortografía o meta 
 
 Cada una de estas clases representa una **tabla** en la base de datos relacional. Cada objeto que creamos de esta clase es una **fila** real.
 
-#### 📄 [`User.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/entity/User.java) (Tabla `users`)
+#### 📄 [`User.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/User.java) (Tabla `users`)
 - **Qué guarda:** Los usuarios que inician sesión (nombre, contraseña hasheada en BCrypt, email corporativo, su rol y si está activo).
-- **Detalle de seguridad:** Su método `toString()` omite a propósito la contraseña para que nunca se filtre en los archivos de log del servidor.
+- **Detalle de seguridad:** Su método `toString()` omite a propósito `passwordHash` para que nunca se filtre en los archivos de log del servidor.
 
-#### 📄 [`TicProvider.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/entity/TicProvider.java) (Tabla `tic_providers`)
-- **Qué guarda:** Empresas externas que nos dan servicio tecnológico (como HostingSur, AWS o la pasarela de pagos). Guarda el contrato, su criticidad según DORA y la fecha en la que hay que auditar el contrato obligatoriamente (`contractReviewDate`).
-- **Relación:** Tiene una lista de activos (`assets`). Es una relación 1:N (un proveedor da soporte a muchos activos).
+#### 📄 [`TicProvider.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/TicProvider.java) (Tabla `tic_providers`)
+- **Qué guarda:** Empresas externas que dan servicio tecnológico (como HostingSur S.L. o CloudShield Iberia S.L.). Guarda el contrato, su criticidad según DORA y la fecha de revisión contractual (`contractReviewDate`).
+- **Relación:** Tiene una lista de activos (`assets`), relación 1:N integrada directamente en el modelo relacional.
 
-#### 📄 [`Asset.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Asset.java) (Tabla `assets`)
-- **Qué guarda:** Las máquinas y programas de la empresa (ej. "API de Pagos", "Servidor de Base de Datos").
+#### 📄 [`Asset.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Asset.java) (Tabla `assets`)
+- **Qué guarda:** Los activos tecnológicos de la empresa (ej. "API de pagos", "Base de datos Clientes").
 - **Relaciones:**
   - N:1 con `TicProvider`: sabe qué empresa externa lo gestiona (si es interno, este campo es nulo).
-  - N:M con `Vulnerability`: un activo puede sufrir muchas vulnerabilidades a la vez.
+  - N:M con `Vulnerability`: un activo puede sufrir múltiples vulnerabilidades a la vez.
 
-#### 📄 [`Vulnerability.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Vulnerability.java) (Tabla `vulnerabilities`)
-- **Qué guarda:** **Es el corazón del proyecto**. Guarda el código identificador (ej. `CVE-2024-3094`), el título, la descripción técnica, la fecha en que se descubrió, la fecha límite para arreglarla, el analista asignado y su estado actual.
-- **Relaciones complejas:**
-  1. **N:M con `Asset` (`@ManyToMany`):** A través de la tabla intermedia `vulnerability_assets`. Una vulnerabilidad puede infectar 10 servidores y un servidor puede tener 5 vulnerabilidades. Tiene los métodos `addAsset()` y `removeAsset()` para que cuando vincules un activo, ambos lados de la memoria queden sincronizados.
-  2. **1:N con `CvssAssessment` (`@OneToMany`):** Guarda la historia de valoraciones numéricas de esa vulnerabilidad. Si borras la vulnerabilidad, se borran sus notas en cascada (`CascadeType.ALL`, `orphanRemoval = true`).
-  3. **1:N con `RemediationComment` (`@OneToMany`):** Guarda todas las justificaciones y notas que han ido dejando los ingenieros cada vez que tocan esa vulnerabilidad.
-- **Identidad:** Dos vulnerabilidades son iguales si tienen el mismo `cveId`.
+#### 📄 [`Vulnerability.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Vulnerability.java) (Tabla `vulnerabilities`)
+- **Qué guarda:** **Es el corazón del proyecto**. Guarda el identificador (`cveId`), título, descripción técnica, fecha de reporte, fecha objetivo, analista responsable (`assignedTo`) y estado actual.
+- **Relaciones:**
+  1. **N:M con `Asset` (`@ManyToMany`):** A través de la tabla intermedia `vulnerability_assets` con métodos helper `addAsset()` y `removeAsset()`.
+  2. **1:N con `CvssAssessment` (`@OneToMany`):** Guarda las evaluaciones CVSS con cascada total (`CascadeType.ALL`, `orphanRemoval = true`).
+  3. **1:N con `RemediationComment` (`@OneToMany`):** Guarda el historial de comentarios y evidencias de remediación.
+- **Identidad:** Dos vulnerabilidades se consideran iguales si tienen el mismo `cveId`.
 
-#### 📄 [`CvssAssessment.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/entity/CvssAssessment.java) (Tabla `cvss_assessments`)
-- **Qué guarda:** La nota de peligro del fallo. Guarda el vector CVSS (un texto como `CVSS:3.1/AV:N/AC:L...`), la nota numérica (ej. `9.8` de 10) y la severidad (`CRITICA`).
-- **Relación:** Pertenece obligatoriamente a una `Vulnerability`.
+#### 📄 [`CvssAssessment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/CvssAssessment.java) (Tabla `cvss_assessments`)
+- **Qué guarda:** La valoración CVSS Base de una vulnerabilidad: versión (`3.1` o `4.0`), vector completo (ej. `CVSS:3.1/AV:N/AC:L/...`), puntuación (`0.0` a `10.0`) y severidad (`CRITICA`, `ALTA`, etc.).
 
-#### 📄 [`RemediationComment.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/entity/RemediationComment.java) (Tabla `remediation_comments`)
-- **Qué guarda:** El libro de firmas de los analistas. Cada vez que el analista cambia el estado de una vulnerabilidad (por ejemplo de ABIERTA a RESUELTA), aquí se anota obligatoriamente quién fue (`user`), qué parche metió (`commentText`), cuál era el estado antes y cuál es el nuevo. Esto da cumplimiento a los artículos de trazabilidad de DORA.
+#### 📄 [`RemediationComment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/RemediationComment.java) (Tabla `remediation_comments`)
+- **Qué guarda:** El libro de firmas de los analistas. Cada vez que cambia el estado de una vulnerabilidad (CU4), registra quién actuó (`user`), la evidencia aportada (`commentText`), `previousStatus` y `newStatus`.
 
-#### 📄 [`AuditLog.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/model/entity/AuditLog.java) (Tabla `audit_logs`)
-- **Qué guarda:** La caja negra del sistema. Cada vez que alguien entra, borra o edita algo importante, se guarda un registro inmutable con la IP de origen, la fecha y la acción realizada.
+#### 📄 [`AuditLog.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/AuditLog.java) (Tabla `audit_logs`)
+- **Qué guarda:** Registro de auditoría de eventos relevantes del sistema (usuario, acción, entidad afectada, IP y marca temporal).
 
 ---
 
 ### 🗄️ 3.4. Repositorios (`repository/`): La pasarela con la Base de Datos
 
-En Spring Data JPA no hace falta escribir sentencias SQL manuales como `SELECT * FROM users WHERE username = ...`. Tan solo declaramos una interfaz Java que extiende de `JpaRepository` y Spring genera el código SQL óptimo automáticamente por debajo.
+En Spring Data JPA declaramos interfaces Java que extienden de `JpaRepository` y Spring genera las consultas SQL automáticamente por debajo.
 
-- 📄 [`UserRepository.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/UserRepository.java): Permite buscar usuarios por nombre de usuario (`findByUsername`), email o rol, y verificar si ya existen.
-- 📄 [`TicProviderRepository.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/TicProviderRepository.java): Permite buscar proveedores por nombre, criticidad y alertar de contratos cuya fecha de revisión esté vencida (`findByContractReviewDateBeforeAndIsActiveTrue`).
-- 📄 [`AssetRepository.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/AssetRepository.java): Filtra activos por entorno (ej. dame solo los de `PRODUCCION`) o por el proveedor que los mantiene.
-- 📄 [`CvssAssessmentRepository.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/CvssAssessmentRepository.java): Busca notas CVSS por rango (ej. puntuaciones entre 7.0 y 10.0).
-- 📄 [`RemediationCommentRepository.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/RemediationCommentRepository.java): Devuelve el historial de comentarios de una vulnerabilidad ordenado cronológicamente del más nuevo al más viejo.
-- 📄 [`AuditLogRepository.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/AuditLogRepository.java): Busca eventos de auditoría por usuario o rango de fechas.
+- 📄 [`UserRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/UserRepository.java): Busca usuarios por `username`, `email` o `role`.
+- 📄 [`TicProviderRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/TicProviderRepository.java): Busca proveedores por nombre, criticidad o fecha de revisión vencida (`findByContractReviewDateBeforeAndIsActiveTrue`).
+- 📄 [`AssetRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/AssetRepository.java): Filtra activos por entorno, estado, tipo o proveedor TIC asociado (`findByProviderId`).
+- 📄 [`CvssAssessmentRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/CvssAssessmentRepository.java): Busca valoraciones CVSS por vulnerabilidad, severidad, versión o rango de puntuación.
+- 📄 [`RemediationCommentRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/RemediationCommentRepository.java): Devuelve el historial de evidencias de una vulnerabilidad ordenado del más reciente al más antiguo.
+- 📄 [`AuditLogRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/AuditLogRepository.java): Consulta trazas de auditoría por entidad, usuario o rango de fechas.
 
-#### 📄 [`VulnerabilityRepository.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepository.java) (El más potente)
-- **¿Qué tiene de especial?:** Además de extender `JpaRepository`, extiende `JpaSpecificationExecutor<Vulnerability>`.
-- **¿Qué le aporta?:** Le da el superpoder de ejecutar **consultas dinámicas**. Incluye los métodos `findByFilter(VulnerabilityFilter filter)`, que permiten al frontend o a la app móvil buscar vulnerabilidades combinando los filtros que el usuario quiera, devolviendo los resultados limpios o paginados (`Pageable`).
+#### 📄 [`VulnerabilityRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepository.java) (El principal)
+- **Consultas dinámicas:** Extiende `JpaSpecificationExecutor<Vulnerability>` y ofrece `findByFilter(VulnerabilityFilter)` (tanto en lista como paginado con `Pageable`).
+- **Agregaciones del Dashboard:** Incluye `countGroupedByStatus()` y `countGroupedBySeverity()` mediante JPQL `GROUP BY` para alimentar las métricas de resumen sin traer todas las filas a memoria.
 
 ---
 
 ### 🔍 3.5. Filtrado Dinámico Inteligente (`repository/specification/`)
 
-Este es uno de los requisitos más exigentes del proyecto: ¿cómo buscar en la base de datos combinando 4 parámetros distintos si el usuario puede dejar algunos en blanco, sin romper la consulta ni permitir inyecciones SQL?
+Permite combinar cualquiera de los 5 filtros obligatorios del enunciado (dejando vacíos los que el usuario no marque) sin concatenar cadenas SQL ni exponerse a SQL Injection.
 
-#### 📄 [`VulnerabilityFilter.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/VulnerabilityFilter.java)
-- **¿Qué es?:** Es un `record` Java (un objeto inmutable que sirve solo para transportar datos).
-- **¿Qué lleva dentro?:**
-  1. `severity` (Severidad CVSS deseada, o nulo si le da igual).
-  2. `status` (Estado del fallo, o nulo).
-  3. `assetId` (ID del servidor afectado, o nulo).
-  4. `minScore` y `maxScore` (Rango de nota CVSS, ej. de 7.5 a 10.0).
-- **Inteligencia:** Si alguien intenta meter una nota menor que 0, mayor que 10, o pone un mínimo más alto que el máximo, este archivo lanza un error inmediatamente antes de gastar recursos de base de datos.
-- **En lenguaje sencillo:** La *comanda del cliente*. Si el cliente no especifica un dato, ese campo va vacío (`null`).
+#### 📄 [`VulnerabilityFilter.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/VulnerabilityFilter.java)
+- **¿Qué es?:** Un `record` Java inmutable con patrón `Builder`.
+- **Qué transporta:** `severity`, `status`, `assetId`, `assignedToUserId` (responsable asignado), `minScore` y `maxScore`.
+- **Validación *fail-fast*:** Si alguien pasa una puntuación menor que `0.0`, mayor que `10.0` o `minScore > maxScore`, lanza `IllegalArgumentException` antes de consultar la base de datos.
 
-#### 📄 [`VulnerabilitySpecification.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/VulnerabilitySpecification.java)
-- **¿Qué es?:** La fábrica que traduce la "comanda" (`VulnerabilityFilter`) a una consulta de base de datos real utilizando **JPA Criteria API**.
-- **¿Cómo razona paso a paso?:**
-  1. Activa `query.distinct(true)`: Como para buscar por servidor o por nota CVSS hay que hacer cruces (`JOIN`), esto garantiza que si una vulnerabilidad afecta a 5 servidores, no aparezca 5 veces repetida en pantalla.
-  2. Pregunta: *¿El usuario ha pedido filtrar por estado?* Si es sí, añade la condición `estado = :status`. Si es nulo, no hace nada.
-  3. Pregunta: *¿El usuario ha indicado un activo?* Si es sí, hace un `JOIN` con la tabla intermedia de activos y busca ese ID. Si es nulo, no hace el JOIN.
-  4. Pregunta: *¿El usuario ha pedido nota o severidad CVSS?* Si es sí, hace un `JOIN` con la tabla de valoraciones CVSS y añade las condiciones (`severity = :sev` y `baseScore BETWEEN min AND max`).
-  5. **Seguridad contra SQL Injection:** Todos los valores se colocan mediante parámetros enlazados (`?`). Da igual si alguien escribe comillas o comandos maliciosos; MySQL los tratará como texto plano y jamás los ejecutará como código.
+#### 📄 [`VulnerabilitySpecification.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/VulnerabilitySpecification.java)
+- **¿Cómo funciona con JPA Criteria API?:**
+  1. Activa `query.distinct(true)` para que los `JOIN` con activos (N:M) o valoraciones CVSS (1:N) no devuelvan filas repetidas.
+  2. Añade predicados opcionales para `status` y `assignedTo.id` directamente sobre `root`.
+  3. Solo hace `JOIN` con `assets` si `assetId != null`, y con `cvssAssessments` si se filtra por `severity`, `minScore` o `maxScore`.
+  4. Parametriza todos los valores con `CriteriaBuilder`, neutralizando cualquier intento de inyección SQL.
 
 ---
 
 ### ⚙️ 3.6. Capa de Servicio (`service/`): Las Reglas de Negocio
 
-El repositorio solo sabe guardar y leer; no sabe qué es lo correcto o incorrecto en el negocio. La **Capa de Servicio** es la que manda y toma las decisiones.
+#### 📄 [`VulnerabilityService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/VulnerabilityService.java)
+- Define el contrato de negocio para la futura API REST: búsqueda filtrada/paginada, consulta por ID/CVE, alta transaccional, cambio de estado con evidencia y conteos agregados (`countByStatus()`, `countBySeverity()`).
 
-#### 📄 [`VulnerabilityService.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/service/VulnerabilityService.java)
-- **¿Qué es?:** Una interfaz Java.
-- **¿Para qué sirve?:** Define el *menú de opciones* que ofrece nuestra aplicación al mundo exterior (a la API REST, al cliente de escritorio o a la app Android). Dice: *"Yo sé buscar con filtros, sé consultar por CVE, sé crear vulnerabilidades y sé cambiar de estado registrando evidencias"*.
-
-#### 📄 [`VulnerabilityServiceImpl.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/main/java/es/nebrija/vulnfollowup/service/impl/VulnerabilityServiceImpl.java)
-- **¿Qué es?:** La clase que implementa la interfaz anterior.
-- **¿Qué hace en la práctica?:**
-  - Está protegida con `@Transactional(readOnly = true)` para que las lecturas sean súper rápidas y consuman poca memoria.
-  - Al crear una vulnerabilidad, comprueba primero si el código CVE ya existe en la base de datos para no duplicarlo (`existsByCveId`).
-  - Al cambiar de estado (`updateStatus`), busca la vulnerabilidad y el usuario, crea automáticamente el registro de evidencia en `remediation_comments`, actualiza el estado y lo guarda todo en una única transacción atómica (si algo falla a mitad, se deshace todo automáticamente para no dejar datos corruptos).
+#### 📄 [`VulnerabilityServiceImpl.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/impl/VulnerabilityServiceImpl.java)
+- Usa `@Transactional(readOnly = true)` a nivel de clase y `@Transactional` en escrituras (`create`, `updateStatus`).
+- Al cambiar de estado (`updateStatus`), guarda el `RemediationComment` con `previousStatus` y `newStatus` dentro de la misma transacción atómica.
+- En `countByStatus()` y `countBySeverity()`, devuelve un `EnumMap` inicializado con `0L` en todas las categorías para que el dashboard siempre reciba un mapa completo.
 
 ---
 
 ### 🧪 3.7. Archivos de Pruebas Automatizadas (`src/test/`)
 
-#### 📄 [`backend/src/test/resources/application-test.properties`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/test/resources/application-test.properties)
-- **¿Qué es?:** Configuración exclusiva para los tests automáticos.
-- **¿Para qué sirve?:** En vez de usar el MySQL del ordenador de desarrollo, levanta una base de datos en la memoria RAM del ordenador (H2). Se crea al pulsar "Ejecutar pruebas" y se destruye al terminar, sin alterar los datos reales de la empresa.
+#### 📄 [`backend/src/test/resources/application-test.properties`](./backend/src/test/resources/application-test.properties)
+- Configura H2 en memoria (`MODE=MySQL;DATABASE_TO_LOWER=TRUE`) con `ddl-auto=create-drop` para ejecutar las pruebas en segundos sin necesitar un servidor MySQL levantado.
 
-#### 📄 [`VulnerabilityRepositoryTest.java`](file:///c:/Tareas%20nebrija/Trabajo%20intermodular/vulnfollowup/backend/src/test/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepositoryTest.java)
-- **¿Qué es?:** La batería de pruebas de integración con JUnit 5 y AssertJ.
-- **¿Qué prueba exactamente?:**
-  1. Si buscas con filtro vacío, devuelve todas las vulnerabilidades.
-  2. Si filtras por severidad `CRITICA`, solo devuelve la puerta trasera de XZ.
-  3. Si filtras por estado `PENDIENTE_REMEDIACION`, solo devuelve Log4Shell.
-  4. Si buscas qué fallos afectan a la pasarela de pagos (cruce N:M), saca el fallo correcto.
-  5. Si pones notas de 8.0 a 10.0, saca los dos fallos más graves.
-  6. Si combinas los 4 filtros a la vez, saca el resultado exacto.
-  7. Si pides una combinación imposible (ej. un fallo crítico pero ya resuelto cuando está abierto), devuelve una lista vacía sin dar ningún error.
+#### 📄 [`VulnerabilityRepositoryTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepositoryTest.java)
+- Batería de **10 pruebas de integración** (`@DataJpaTest`) con JUnit 5 y AssertJ que verifica:
+  1. Filtro vacío (devuelve todas).
+  2. Filtro por severidad (`CRITICA`).
+  3. Filtro por estado (`PENDIENTE_REMEDIACION`).
+  4. Filtro por activo afectado (cruce N:M).
+  5. Filtro por responsable asignado (`assignedToUserId`).
+  6. Filtro por rango CVSS (`8.0` a `10.0`).
+  7. Filtrado combinado completo con los 5 criterios.
+  8. Combinación sin coincidencias (lista vacía sin errores).
+  9. Agregación del dashboard por estado (`countGroupedByStatus`).
+  10. Agregación del dashboard por severidad (`countGroupedBySeverity`).
+
+#### 📄 [`InitialDatasetsIntegrityTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/data/InitialDatasetsIntegrityTest.java)
+- Prueba automática sobre los 4 JSON reales de [`data/`](./data/) (`providers.json`, `actives.json`, `users.json`, `vulnerabilities.json`) que garantiza:
+  - Mínimo **20 vulnerabilidades** sin `cve_id` duplicados y con activos existentes.
+  - Proveedores vinculados por FK existentes y los **3 roles obligatorios** (`ADMIN`, `ANALYST`, `VIEWER`) con hash BCrypt.
+  - **Coherencia estricta CVSS:** versión (`3.1`/`4.0`) ↔ prefijo del vector (`CVSS:3.1/` o `CVSS:4.0/`) ↔ puntuación (`0.0–10.0`) ↔ severidad cualitativa oficial.
 
 ---
 
 ## 🔄 4. Resumen Rápido: ¿Cómo viaja una petición de búsqueda?
 
-Para tu defensa oral o explicación a un compañero, este es el viaje de los datos cuando alguien busca en la pantalla de la aplicación:
+Para tu defensa oral, este es el flujo cuando un usuario filtra vulnerabilidades en la pantalla:
 
-```
-1. El usuario marca en la pantalla: "Quiero ver vulnerabilidades CRÍTICAS que afecten a la API de Pagos".
+```text
+1. El usuario marca en la pantalla: "Vulnerabilidades CRÍTICAS en API de Pagos asignadas al analista 2".
                             │
                             ▼
-2. El sistema empaqueta esos datos en un objeto:
-   VulnerabilityFilter(severity = CRITICA, assetId = 1, status = null, minScore = null, maxScore = null)
+2. El sistema empaqueta los filtros en el DTO inmutable:
+   VulnerabilityFilter(severity = CRITICA, status = null, assetId = 1, assignedToUserId = 2, minScore = null, maxScore = null)
                             │
                             ▼
-3. Se lo entrega a: VulnerabilityService.searchVulnerabilities(filter)
+3. Se entrega a: VulnerabilityService.searchVulnerabilities(filter)
                             │
                             ▼
-4. El servicio llama a: VulnerabilityRepository.findByFilter(filter)
+4. El servicio delega en: VulnerabilityRepository.findByFilter(filter)
                             │
                             ▼
-5. VulnerabilitySpecification lee el filtro:
-   - Ve que severity no es null ──> añade condición de severidad
-   - Ve que assetId no es null   ──> añade cruce JOIN con activos
-   - Ve que status es null       ──> lo ignora
-   - Activa DISTINCT para no duplicar filas
+5. VulnerabilitySpecification construye la Specification:
+   - assignedToUserId != null -> root.assignedTo.id = ?
+   - assetId != null          -> INNER JOIN assets WHERE asset.id = ?
+   - severity != null         -> INNER JOIN cvss_assessments WHERE severity = ?
+   - status == null           -> se ignora
+   - Activa query.distinct(true) para evitar duplicados
                             │
                             ▼
-6. Hibernate genera la sentencia SQL segura:
-   SELECT DISTINCT v.* FROM vulnerabilities v 
-   INNER JOIN vulnerability_assets va ON v.id = va.vulnerability_id 
-   INNER JOIN cvss_assessments ca ON v.id = ca.vulnerability_id 
-   WHERE ca.severity = ? AND va.asset_id = ?
-                            │
-                            ▼
-7. MySQL ejecuta la consulta y devuelve los resultados limpios a los objetos Java.
+6. Hibernate genera la consulta SQL parametrizada y segura, y MySQL devuelve los resultados limpios.
 ```
 
 ---
-*Documento elaborado para el repositorio oficial **VulnFollowUp** (Proyecto Intermodular 2.º DAM).*
+*Documento actualizado para el repositorio oficial **VulnFollowUp** (Proyecto Intermodular 2.º DAM).*

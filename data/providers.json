@@ -11,5 +11,31 @@
     "contact_email": "soporte@hostingsur.es",
     "contact_phone": "+34 900 11 22 33",
     "is_active": true
+  },
+  {
+    "id": 2,
+    "name": "CloudShield Iberia S.L.",
+    "service_provided": "WAF y Pasarela API Financiera",
+    "criticality": "CRITICA",
+    "contract_ref": "CT-2025-14B",
+    "contract_start_date": "2025-03-01",
+    "contract_review_date": "2026-11-15",
+    "contact_name": "Javier Ortega",
+    "contact_email": "soc@cloudshield.es",
+    "contact_phone": "+34 900 44 55 66",
+    "is_active": true
+  },
+  {
+    "id": 3,
+    "name": "FinData Backup S.A.",
+    "service_provided": "Copias de Seguridad y Continuidad",
+    "criticality": "MEDIA",
+    "contract_ref": "CT-2026-02C",
+    "contract_start_date": "2026-02-01",
+    "contract_review_date": "2027-06-30",
+    "contact_name": "Marta Serrano",
+    "contact_email": "continuidad@findatabackup.es",
+    "contact_phone": "+34 900 77 88 99",
+    "is_active": true
   }
 ]
