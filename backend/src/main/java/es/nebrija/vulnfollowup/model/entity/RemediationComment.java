@@ -1,5 +1,6 @@
 package es.nebrija.vulnfollowup.model.entity;
 
+import es.nebrija.vulnfollowup.model.enums.VulnerabilityStatus;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -25,11 +26,13 @@ public class RemediationComment {
     @Column(name = "comment_text", nullable = false, columnDefinition = "TEXT")
     private String commentText;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "previous_status", length = 30)
-    private String previousStatus;
+    private VulnerabilityStatus previousStatus;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "new_status", length = 30)
-    private String newStatus;
+    private VulnerabilityStatus newStatus;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -37,7 +40,7 @@ public class RemediationComment {
     public RemediationComment() {
     }
 
-    public RemediationComment(String commentText, String previousStatus, String newStatus, User user) {
+    public RemediationComment(String commentText, VulnerabilityStatus previousStatus, VulnerabilityStatus newStatus, User user) {
         this.commentText = commentText;
         this.previousStatus = previousStatus;
         this.newStatus = newStatus;
@@ -85,19 +88,19 @@ public class RemediationComment {
         this.commentText = commentText;
     }
 
-    public String getPreviousStatus() {
+    public VulnerabilityStatus getPreviousStatus() {
         return previousStatus;
     }
 
-    public void setPreviousStatus(String previousStatus) {
+    public void setPreviousStatus(VulnerabilityStatus previousStatus) {
         this.previousStatus = previousStatus;
     }
 
-    public String getNewStatus() {
+    public VulnerabilityStatus getNewStatus() {
         return newStatus;
     }
 
-    public void setNewStatus(String newStatus) {
+    public void setNewStatus(VulnerabilityStatus newStatus) {
         this.newStatus = newStatus;
     }
 
@@ -125,8 +128,8 @@ public class RemediationComment {
     public String toString() {
         return "RemediationComment{" +
                 "id=" + id +
-                ", previousStatus='" + previousStatus + '\'' +
-                ", newStatus='" + newStatus + '\'' +
+                ", previousStatus=" + previousStatus +
+                ", newStatus=" + newStatus +
                 ", createdAt=" + createdAt +
                 '}';
     }

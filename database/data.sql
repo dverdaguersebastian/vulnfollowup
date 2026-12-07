@@ -2,15 +2,17 @@
 -- VulnFollowUp - Script DML de Carga Inicial Idempotente (CU1)
 -- Proyecto Intermodular · 2.º DAM (Curso 2026-2027) · Instituto Nebrija FP
 -- Módulos: Acceso a Datos (AD) y SGE (Proveedores TIC integrados en BD)
--- Nota: Las contraseñas utilizan hashes BCrypt sintéticos de demostración;
---       en #10 (API REST y Autenticación) se validarán con BCryptPasswordEncoder.
+-- Contraseñas reales de demo (BCrypt coste 10):
+--   admin_demo   -> Admin1234!
+--   analyst_demo -> Analyst1234!
+--   viewer_demo  -> Viewer1234!
 -- ==============================================================================
 
--- 1. Usuarios sintéticos de prueba (3 perfiles obligatorios: ADMIN, ANALYST, VIEWER)
+-- 1. Usuarios de demostración (3 perfiles RBAC obligatorios: ADMIN, ANALYST, VIEWER)
 INSERT IGNORE INTO users (id, username, password_hash, full_name, email, role, is_active) VALUES
-(1, 'admin_demo',   '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Elena Martín (Admin)',     'admin.demo@vulnfollowup.local',   'ADMIN',   TRUE),
-(2, 'analyst_demo', '$2a$10$7EqJtq98hPqEX7fNZaFWoOePaWxn96p36WQoeG6Lruj3vjPGga31l', 'Diego Verdaguer (Analyst)', 'analyst.demo@vulnfollowup.local', 'ANALYST', TRUE),
-(3, 'viewer_demo',  '$2a$10$DOWSDz/CyKaJ40i6tJ2G9eZ3X2J5vL8bK1mN4pQ7rS9tU0vW2yZ1e', 'Dani Daroca (Viewer)',     'viewer.demo@vulnfollowup.local',  'VIEWER',  TRUE);
+(1, 'admin_demo',   '$2a$10$48aSwVyb65TYQOgKLN44guFbReRQ2UuHMvkpBN.qHIGA6Oku/UCxa', 'Elena Martín (Admin)',     'admin.demo@vulnfollowup.local',   'ADMIN',   TRUE),
+(2, 'analyst_demo', '$2a$10$uiAoF.NhiatK0OVsucPnMeah1XnUJ2cwyFKt867Oc.LoI36MvNWO.', 'Diego Verdaguer (Analyst)', 'analyst.demo@vulnfollowup.local', 'ANALYST', TRUE),
+(3, 'viewer_demo',  '$2a$10$flR4LX5dxM8Q0vuzcxDLn.qNhCCCjuLdJGwRIWpj2dDGZnQqEjtUm', 'Dani Daroca (Viewer)',     'viewer.demo@vulnfollowup.local',  'VIEWER',  TRUE);
 
 -- 2. Proveedores TIC de prueba (integrados en BD según contexto DORA)
 INSERT IGNORE INTO tic_providers (id, name, service_provided, criticality, contract_ref, contract_start_date, contract_review_date, contact_name, contact_email, contact_phone, is_active) VALUES

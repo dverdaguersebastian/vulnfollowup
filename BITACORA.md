@@ -27,6 +27,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 3** | 29/10/2026 | Carga inicial JSON, configuración JDBC, render E/R y primer documento IPE II | Diego & Dani | `#7` (`03.`), `#3` (`05.`) | **COMPLETADO** *(ampliado en Paso 5)* | AD, SGE (en BD), IPE II |
 | **Paso 4** | 30/10/2026 | Capa de persistencia JPA/Hibernate, repositorios, Criteria API y guía de archivos | Diego (`dverdaguersebastian`) | `#8` (`04.`) | **COMPLETADO** | AD, PSP, SGE (en BD) |
 | **Paso 5** | 26/11/2026 | Ajuste práctico de Roadmap FP (60 % el 11/12), 20 CVEs, filtro por responsable, agregaciones, `mvnw` y fix H2 | Diego (`dverdaguersebastian`) | `#1`, `#2`, `#7`, `#8` + Project `#2` | **COMPLETADO** | AD, PSP, SGE (en BD), IPE II |
+| **Paso 6** | 07/12/2026 | Ajustes BD (`data.sql`, `.env.example`, BCrypt real), tipado JPA, validador CVSS e importador JSON transaccional | Diego (`dverdaguersebastian`) | `#9` (`07.`) | **COMPLETADO** | AD |
 
 ---
 
@@ -41,7 +42,9 @@ Da soporte directo a la rúbrica común del enunciado:
 | **MySQL en desarrollo/producción + H2 en tests** | Probar solo contra MySQL local o usar SQLite | Los tests `@DataJpaTest` con H2 en memoria se ejecutan de forma aislada y reproducible en cualquier PC sin levantar MySQL ni ensuciar datos reales, manteniendo compatibilidad sintáctica (`MODE=MySQL`). |
 | **`tic_providers` integrado en BD y E/R (`assets.provider_id`)** | Módulo ERP separado con flujo BPMN y CRUD complejo | Adapta el alcance a un proyecto realista de 2.º DAM (50 h de núcleo técnico): cumple DORA vinculando cada activo crítico con su proveedor TIC y fecha de revisión contractual directamente en el modelo relacional, sin sobreingeniería. |
 | **`@Enumerated(EnumType.STRING)` + `CHECK` SQL** | `@Enumerated(EnumType.ORDINAL)` (enteros 0, 1, 2...) | Si mañana se inserta un nuevo estado o rol en medio del enum, `ORDINAL` corrompería los datos existentes en BD; `STRING` hace legible la base de datos y coincide con las restricciones `CHECK` del DDL. |
-| **Configuración externalizada (`${ENV_VAR:default}`) + hashes BCrypt** | Credenciales fijas o contraseñas en texto plano | Cumple el apartado 10 de seguridad del enunciado: no se suben contraseñas reales al repositorio público y las cuentas de prueba utilizan formato hash BCrypt (`$2a$10$...`). |
+| **Configuración externalizada (`${ENV_VAR:default}`) + hashes BCrypt** | Credenciales fijas o contraseñas en texto plano | Cumple el apartado 10 de seguridad del enunciado: no se suben contraseñas reales al repositorio público (solo plantilla `.env.example`) y las cuentas de demo utilizan hashes BCrypt reales (`BCryptPasswordEncoder`, coste 10). |
+| **`AttributeConverter` (`CvssVersionConverter`)** | Mapear `version` como `String` libre o `@Enumerated(STRING)` | `@Enumerated(STRING)` guardaría `"V3_1"` y violaría el `CHECK (version IN ('3.1', '4.0'))`; un `String` perdería tipado seguro. El converter traduce automáticamente `CvssVersion.V3_1` ↔ `"3.1"`. |
+| **Importador JSON con `@Transactional` + `DatasetImportException` (`RuntimeException`)** | Capturar errores fila a fila y hacer commit parcial, o usar `Exception` checked | Si el lote tiene un solo error CVSS o un activo inexistente, Spring revierte todos los `INSERT` previos (**rollback atómico**) y devuelve un informe detallado de errores acumulados. |
 | **Despliegue ligero con `docker-compose.yml`** | Instaladores nativos complejos (Electron / Tauri) | Permite levantar MySQL + Backend + SPA Web de forma reproducible en la defensa final y en el equipo del evaluador sin problemas de dependencias del sistema operativo. |
 
 ---
@@ -118,7 +121,7 @@ Da soporte directo a la rúbrica común del enunciado:
    - [`data/actives.json`](./data/actives.json): 5 activos tecnológicos (`API de pagos`, `Base de datos Clientes`, `Servidor de Aplicaciones Core`, `Portal Web Banca Empresas`, `Servicio de Auditoría y Logs`).
    - [`data/users.json`](./data/users.json): 3 cuentas de demostración (`ADMIN`, `ANALYST`, `VIEWER`) con hashes BCrypt.
    - [`data/vulnerabilities.json`](./data/vulnerabilities.json): **20 vulnerabilidades** (mezcla de CVEs públicos reales y registros sintéticos `VFU-2026-...`, versiones CVSS `3.1` y `4.0`, todos los estados y severidades).
-2. Se añadió [`database/seed_initial.sql`](./database/seed_initial.sql) para carga SQL idempotente (`INSERT IGNORE`) y se dejó un único fichero de configuración JDBC en `backend/src/main/resources/application.properties` (eliminando la copia duplicada que existía en `data/`).
+2. Se añadió el script SQL de carga inicial idempotente (posteriormente consolidado en [`database/data.sql`](./database/data.sql) en el Paso 6) y se dejó un único fichero de configuración JDBC en `backend/src/main/resources/application.properties` (eliminando la copia duplicada que existía en `data/`).
 3. Dani incorporó en [`docs/ipe/VulnFollowUp - Plan de Negocio y Analisis Estrategico DAFO.pdf`](./docs/ipe/VulnFollowUp%20-%20Plan%20de%20Negocio%20y%20Analisis%20Estrategico%20DAFO.pdf) el Lean Canvas, comparativa de 3 competidores, matriz DAFO y análisis CAME.
 
 #### 2. Por qué se tomó esta decisión
@@ -184,4 +187,39 @@ Da soporte directo a la rúbrica común del enunciado:
 
 ---
 
-*(Las siguientes entradas se añadirán consecutivamente al completar el Importador JSON `#9`, la API REST `#10` y el resto de hitos del Roadmap).*
+### 🔹 Paso 6: Ajustes de BD (`data.sql`, `.env.example`, BCrypt real), Tipado JPA e Importador JSON Transaccional
+
+- **Fecha:** 7 de diciembre de 2026  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`)  
+- **Issue asociada:** `#9` (*07. Ajustes BD (data.sql, .env.example, BCrypt) e Importador JSON transaccional*)  
+- **Estado:** ✅ Completado y verificado  
+- **Módulos implicados:** Acceso a Datos (AD)  
+
+#### 1. Qué se ha hecho
+1. **Seguridad y entorno reproducible:**
+   - Añadida la dependencia `spring-security-crypto` en [`backend/pom.xml`](./backend/pom.xml) (sin activar aún filtros web HTTP).
+   - Creado [`.env.example`](./.env.example) en la raíz con las variables externalizadas de `application.properties` y las credenciales de demostración documentadas (`Admin1234!`, `Analyst1234!`, `Viewer1234!`), verificando que `.gitignore` excluye `.env` y `*.p12`.
+   - Sustituidos los hashes BCrypt ficticios de [`data/users.json`](./data/users.json) y consolidado [`database/data.sql`](./database/data.sql) (reemplazando `seed_initial.sql`) con hashes reales generados con `BCryptPasswordEncoder(10)`.
+2. **Endurecimiento del esquema SQL y tipado JPA:**
+   - En [`database/schema.sql`](./database/schema.sql) y entidades JPA: `assets.name` ahora es `UNIQUE`, `cvss_assessments` incorpora `is_current` (`BOOLEAN NOT NULL DEFAULT TRUE`) y `remediation_comments` valida `previous_status` y `new_status` con `CHECK` SQL y enum `VulnerabilityStatus`.
+   - Creado [`CvssVersionConverter`](./backend/src/main/java/es/nebrija/vulnfollowup/model/converter/CvssVersionConverter.java) (`@Converter(autoApply = true)`) para mapear `CvssVersion` (`V3_1` / `V4_0`) a `'3.1'` / `'4.0'` en BD sin perder seguridad de tipos.
+3. **Validador CVSS e Importador JSON Transaccional:**
+   - Creado [`CvssValidator`](./backend/src/main/java/es/nebrija/vulnfollowup/service/validation/CvssValidator.java) para validar sintaxis oficial completa de vectores Base CVSS v3.1 y v4.0, prefijo, rango `[0.0, 10.0]` con 1 decimal y coherencia exacta con `Severity`.
+   - Creado [`VulnerabilityImportService`](./backend/src/main/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportService.java) con `@Transactional(rollbackFor = Exception.class)`, DTOs desacoplados (`VulnerabilityImportDto`, `CvssImportDto`, `ImportReport`) y `DatasetImportException` (`RuntimeException`) para garantizar rollback atómico completo e informe de errores ante cualquier fallo, manteniendo idempotencia frente a CVEs ya existentes.
+4. **Verificación automatizada (23/23 tests en verde):**
+   - [`SchemaValidationTest`](./backend/src/test/java/es/nebrija/vulnfollowup/database/SchemaValidationTest.java) valida `database/schema.sql` bajo `hibernate.ddl-auto=validate`.
+   - [`VulnerabilityImportServiceTest`](./backend/src/test/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportServiceTest.java) prueba la importación real de los 20 CVEs, la idempotencia en re-ejecución y el rollback completo ante error CVSS o activo inexistente.
+   - [`VulnerabilityServiceTest`](./backend/src/test/java/es/nebrija/vulnfollowup/service/VulnerabilityServiceTest.java) valida con Mockito todas las operaciones de `VulnerabilityServiceImpl`.
+   - [`InitialDatasetsIntegrityTest`](./backend/src/test/java/es/nebrija/vulnfollowup/data/InitialDatasetsIntegrityTest.java) verifica además con `BCryptPasswordEncoder` las contraseñas reales de `data/users.json`.
+
+#### 2. Por qué se tomó esta decisión
+- **Rollback real verificable:** Usar `DatasetImportException` (subclase de `RuntimeException`) junto con `rollbackFor = Exception.class` y ejecutar `VulnerabilityImportServiceTest` sin `@Transactional` en el propio test demuestra que la transacción real del servicio revierte las inserciones previas ante cualquier registro inválido.
+- **`ddl-auto=validate` probado en CI/local:** `SchemaValidationTest` detecta al instante cualquier desfase de nombres, restricciones o tipos entre `schema.sql` y las entidades JPA antes de desplegar sobre MySQL real.
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«¿Cómo garantizáis que una importación masiva con un registro corrupto no deja la base de datos a medias?»* Enseñando `VulnerabilityImportService`: cada lote corre bajo `@Transactional(rollbackFor = Exception.class)` y acumula todos los errores del JSON; si hay cualquier fallo (sintaxis CVSS, incoherencia puntuación-severidad o activo inexistente), lanza `DatasetImportException` (`RuntimeException`) revirtiendo toda la transacción y devolviendo el listado exacto de errores.
+- *«¿Por qué creasteis `CvssVersionConverter` en vez de `@Enumerated(EnumType.STRING)`?»* Porque en Java un enum no puede llamarse `3.1`, así que `@Enumerated(STRING)` guardaría `"V3_1"` y violaría el `CHECK` SQL; el `AttributeConverter` conserva tipado fuerte en Java y valores estándar `'3.1'`/`'4.0'` en SQL.
+
+---
+
+*(Las siguientes entradas se añadirán consecutivamente al completar la API REST con HTTPS/RBAC `#10` y el resto de hitos del Roadmap).*

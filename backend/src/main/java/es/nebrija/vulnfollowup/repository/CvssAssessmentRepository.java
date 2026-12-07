@@ -1,6 +1,7 @@
 package es.nebrija.vulnfollowup.repository;
 
 import es.nebrija.vulnfollowup.model.entity.CvssAssessment;
+import es.nebrija.vulnfollowup.model.enums.CvssVersion;
 import es.nebrija.vulnfollowup.model.enums.Severity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -16,9 +17,11 @@ public interface CvssAssessmentRepository extends JpaRepository<CvssAssessment, 
 
     List<CvssAssessment> findByVulnerabilityId(Long vulnerabilityId);
 
+    List<CvssAssessment> findByVulnerabilityIdAndIsCurrentTrue(Long vulnerabilityId);
+
     List<CvssAssessment> findBySeverity(Severity severity);
 
     List<CvssAssessment> findByBaseScoreBetween(BigDecimal minScore, BigDecimal maxScore);
 
-    List<CvssAssessment> findByVersion(String version);
+    List<CvssAssessment> findByVersion(CvssVersion version);
 }

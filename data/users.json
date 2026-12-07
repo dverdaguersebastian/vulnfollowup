@@ -2,7 +2,7 @@
   {
     "id": 1,
     "username": "admin_demo",
-    "password_hash": "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
+    "password_hash": "$2a$10$48aSwVyb65TYQOgKLN44guFbReRQ2UuHMvkpBN.qHIGA6Oku/UCxa",
     "full_name": "Elena Martín (Admin)",
     "email": "admin.demo@vulnfollowup.local",
     "role": "ADMIN",
@@ -11,7 +11,7 @@
   {
     "id": 2,
     "username": "analyst_demo",
-    "password_hash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOePaWxn96p36WQoeG6Lruj3vjPGga31l",
+    "password_hash": "$2a$10$uiAoF.NhiatK0OVsucPnMeah1XnUJ2cwyFKt867Oc.LoI36MvNWO.",
     "full_name": "Diego Verdaguer (Analyst)",
     "email": "analyst.demo@vulnfollowup.local",
     "role": "ANALYST",
@@ -20,7 +20,7 @@
   {
     "id": 3,
     "username": "viewer_demo",
-    "password_hash": "$2a$10$DOWSDz/CyKaJ40i6tJ2G9eZ3X2J5vL8bK1mN4pQ7rS9tU0vW2yZ1e",
+    "password_hash": "$2a$10$flR4LX5dxM8Q0vuzcxDLn.qNhCCCjuLdJGwRIWpj2dDGZnQqEjtUm",
     "full_name": "Dani Daroca (Viewer)",
     "email": "viewer.demo@vulnfollowup.local",
     "role": "VIEWER",

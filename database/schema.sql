@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS tic_providers (
 -- 3. Tabla: assets (Activos Tecnológicos)
 CREATE TABLE IF NOT EXISTS assets (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
+    name VARCHAR(100) NOT NULL UNIQUE,
     type VARCHAR(50) NOT NULL,
     environment VARCHAR(30) NOT NULL CHECK (environment IN ('PRODUCCION', 'PREPRODUCCION', 'DESARROLLO')),
     manager VARCHAR(100) NOT NULL,
@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS cvss_assessments (
     vector_string VARCHAR(150) NOT NULL,
     base_score DECIMAL(3,1) NOT NULL CHECK (base_score >= 0.0 AND base_score <= 10.0),
     severity VARCHAR(20) NOT NULL CHECK (severity IN ('NINGUNA', 'BAJA', 'MEDIA', 'ALTA', 'CRITICA')),
+    is_current BOOLEAN NOT NULL DEFAULT TRUE,
     assessed_by_user_id BIGINT,
     assessment_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     notes TEXT,
@@ -99,8 +100,8 @@ CREATE TABLE IF NOT EXISTS remediation_comments (
     vulnerability_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
     comment_text TEXT NOT NULL,
-    previous_status VARCHAR(30),
-    new_status VARCHAR(30),
+    previous_status VARCHAR(30) CHECK (previous_status IN ('ABIERTA', 'PENDIENTE_REMEDIACION', 'RESUELTA', 'CERRADA')),
+    new_status VARCHAR(30) CHECK (new_status IN ('ABIERTA', 'PENDIENTE_REMEDIACION', 'RESUELTA', 'CERRADA')),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_comments_vulnerability FOREIGN KEY (vulnerability_id) 
         REFERENCES vulnerabilities (id) ON DELETE CASCADE,

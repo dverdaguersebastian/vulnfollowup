@@ -7,10 +7,12 @@ import es.nebrija.vulnfollowup.model.enums.Severity;
 import es.nebrija.vulnfollowup.model.enums.VulnerabilityStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -70,15 +72,28 @@ class InitialDatasetsIntegrityTest {
             }
         }
 
-        // Usuarios: deben existir los 3 roles obligatorios con hash BCrypt (nunca texto plano)
+        // Usuarios: deben existir los 3 roles obligatorios con hash BCrypt real (nunca texto plano)
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        Map<String, String> expectedDemoPasswords = Map.of(
+                "admin_demo", "Admin1234!",
+                "analyst_demo", "Analyst1234!",
+                "viewer_demo", "Viewer1234!"
+        );
+
         Set<Role> foundRoles = new HashSet<>();
         for (JsonNode u : users) {
+            String username = u.get("username").asText();
             Role role = Role.valueOf(u.get("role").asText());
             foundRoles.add(role);
             String passwordHash = u.get("password_hash").asText();
             assertThat(BCRYPT_PATTERN.matcher(passwordHash).matches())
-                    .as("La contraseña del usuario %s debe usar formato hash BCrypt", u.get("username").asText())
+                    .as("La contraseña del usuario %s debe usar formato hash BCrypt", username)
                     .isTrue();
+            if (expectedDemoPasswords.containsKey(username)) {
+                assertThat(passwordEncoder.matches(expectedDemoPasswords.get(username), passwordHash))
+                        .as("El hash BCrypt de %s debe corresponder a su contraseña de demostración", username)
+                        .isTrue();
+            }
         }
         assertThat(foundRoles).containsExactlyInAnyOrder(Role.ADMIN, Role.ANALYST, Role.VIEWER);
 

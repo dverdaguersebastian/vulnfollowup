@@ -1,5 +1,6 @@
 package es.nebrija.vulnfollowup.model.entity;
 
+import es.nebrija.vulnfollowup.model.enums.CvssVersion;
 import es.nebrija.vulnfollowup.model.enums.Severity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
@@ -21,7 +22,7 @@ public class CvssAssessment {
     private Vulnerability vulnerability;
 
     @Column(name = "version", nullable = false, length = 10)
-    private String version;
+    private CvssVersion version;
 
     @Column(name = "vector_string", nullable = false, length = 150)
     private String vectorString;
@@ -32,6 +33,9 @@ public class CvssAssessment {
     @Enumerated(EnumType.STRING)
     @Column(name = "severity", nullable = false, length = 20)
     private Severity severity;
+
+    @Column(name = "is_current", nullable = false)
+    private Boolean isCurrent = true;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assessed_by_user_id", foreignKey = @ForeignKey(name = "fk_cvss_assessed_by"))
@@ -46,17 +50,21 @@ public class CvssAssessment {
     public CvssAssessment() {
     }
 
-    public CvssAssessment(String version, String vectorString, BigDecimal baseScore, Severity severity) {
+    public CvssAssessment(CvssVersion version, String vectorString, BigDecimal baseScore, Severity severity) {
         this.version = version;
         this.vectorString = vectorString;
         this.baseScore = baseScore;
         this.severity = severity;
+        this.isCurrent = true;
     }
 
     @PrePersist
     protected void onCreate() {
         if (this.assessmentDate == null) {
             this.assessmentDate = LocalDateTime.now();
+        }
+        if (this.isCurrent == null) {
+            this.isCurrent = true;
         }
     }
 
@@ -78,11 +86,11 @@ public class CvssAssessment {
         this.vulnerability = vulnerability;
     }
 
-    public String getVersion() {
+    public CvssVersion getVersion() {
         return version;
     }
 
-    public void setVersion(String version) {
+    public void setVersion(CvssVersion version) {
         this.version = version;
     }
 
@@ -108,6 +116,14 @@ public class CvssAssessment {
 
     public void setSeverity(Severity severity) {
         this.severity = severity;
+    }
+
+    public Boolean getIsCurrent() {
+        return isCurrent;
+    }
+
+    public void setIsCurrent(Boolean current) {
+        isCurrent = current;
     }
 
     public User getAssessedBy() {
@@ -150,10 +166,11 @@ public class CvssAssessment {
     public String toString() {
         return "CvssAssessment{" +
                 "id=" + id +
-                ", version='" + version + '\'' +
+                ", version=" + version +
                 ", vectorString='" + vectorString + '\'' +
                 ", baseScore=" + baseScore +
                 ", severity=" + severity +
+                ", isCurrent=" + isCurrent +
                 ", assessmentDate=" + assessmentDate +
                 '}';
     }

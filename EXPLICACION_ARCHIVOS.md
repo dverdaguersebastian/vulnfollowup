@@ -41,13 +41,16 @@ backend/
     │       │   ├── CvssVersion.java                      # Versiones estándar: 3.1 o 4.0
     │       │   └── Severity.java                         # Gravedad CVSS: NINGUNA, BAJA, MEDIA, ALTA, CRITICA
     │       │
+    │       ├── model/converter/                          # 4b. Conversores automáticos JPA
+    │       │   └── CvssVersionConverter.java             # Traduce CvssVersion (V3_1/V4_0) <-> '3.1'/'4.0' en BD
+    │       │
     │       ├── model/entity/                             # 5. Los moldes de las tablas de la BD
     │       │   ├── User.java                             # Tabla 'users'
     │       │   ├── TicProvider.java                      # Tabla 'tic_providers'
-    │       │   ├── Asset.java                            # Tabla 'assets'
+    │       │   ├── Asset.java                            # Tabla 'assets' (name único)
     │       │   ├── Vulnerability.java                    # Tabla 'vulnerabilities' (El rey del sistema)
-    │       │   ├── CvssAssessment.java                   # Tabla 'cvss_assessments'
-    │       │   ├── RemediationComment.java               # Tabla 'remediation_comments'
+    │       │   ├── CvssAssessment.java                   # Tabla 'cvss_assessments' (con isCurrent y CvssVersion)
+    │       │   ├── RemediationComment.java               # Tabla 'remediation_comments' (estados con Enum)
     │       │   └── AuditLog.java                         # Tabla 'audit_logs'
     │       │
     │       ├── repository/                               # 6. Quienes hablan con la base de datos
@@ -64,13 +67,24 @@ backend/
     │       │
     │       └── service/                                  # 7. La lógica y reglas de negocio
     │           ├── VulnerabilityService.java             # Contrato de lo que el sistema sabe hacer
-    │           └── impl/VulnerabilityServiceImpl.java    # El que ejecuta las reglas y coordina todo
+    │           ├── impl/VulnerabilityServiceImpl.java    # El que ejecuta las reglas y coordina todo
+    │           ├── validation/CvssValidator.java         # Validador estricto CVSS v3.1 / v4.0
+    │           └── importer/                             # Importador JSON transaccional (CU1 / #9)
+    │               ├── VulnerabilityImportService.java   # Carga atómica @Transactional con rollback completo
+    │               ├── DatasetImportException.java       # Excepción unchecked con lista de errores detallada
+    │               └── dto/
+    │                   ├── VulnerabilityImportDto.java   # Molde JSON de vulnerabilidad
+    │                   ├── CvssImportDto.java            # Molde JSON del bloque cvss
+    │                   └── ImportReport.java             # Resumen de importación (importados/omitidos)
     │
     └── test/                                             # 8. Las pruebas para demostrar que no falla
         ├── resources/application-test.properties         # Configuración de base de datos volátil H2
         └── java/es/nebrija/vulnfollowup/
-            ├── data/InitialDatasetsIntegrityTest.java    # Valida los 4 JSON de ../data/ y coherencia CVSS
-            └── repository/VulnerabilityRepositoryTest.java # Batería de 10 pruebas en H2
+            ├── data/InitialDatasetsIntegrityTest.java    # Valida los 4 JSON de ../data/, BCrypt y CVSS
+            ├── database/SchemaValidationTest.java        # Valida schema.sql frente a JPA con ddl-auto=validate
+            ├── repository/VulnerabilityRepositoryTest.java # Batería de 10 pruebas Criteria/JPQL en H2
+            ├── service/VulnerabilityServiceTest.java     # Pruebas unitarias Mockito de VulnerabilityServiceImpl
+            └── service/importer/VulnerabilityImportServiceTest.java # Pruebas de importación real + rollback
 ```
 
 ---
@@ -85,8 +99,12 @@ backend/
 
 #### 📄 [`pom.xml`](./backend/pom.xml)
 - **¿Qué es?:** El archivo de configuración de Maven (la herramienta que construye y compila el proyecto Java).
-- **¿Para qué sirve?:** Contiene la lista de librerías externas necesarias para el backend: Spring Boot `3.3.4` (motor general), Spring Data JPA y Hibernate (ORM), Bean Validation, Jackson JSON (`spring-boot-starter-json`), el conector oficial de MySQL y la base de datos en memoria H2 para pruebas.
+- **¿Para qué sirve?:** Contiene la lista de librerías externas necesarias para el backend: Spring Boot `3.3.4` (motor general), Spring Data JPA y Hibernate (ORM), Bean Validation, Jackson JSON (`spring-boot-starter-json`), `spring-security-crypto` (`BCryptPasswordEncoder`), el conector oficial de MySQL y la base de datos en memoria H2 para pruebas.
 - **En lenguaje sencillo:** Es la *lista de la compra*. Le dice a Java qué librerías descargar para compilar y probar el código.
+
+#### 📄 [`.env.example`](./.env.example) y [`database/data.sql`](./database/data.sql)
+- **`.env.example`:** Plantilla sin secretos reales que documenta qué variables de entorno necesita el backend (`SERVER_PORT`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, rutas a los JSON) y las contraseñas de demostración (`Admin1234!`, `Analyst1234!`, `Viewer1234!`).
+- **`database/data.sql`:** Script DML idempotente (`INSERT IGNORE`) alineado con `schema.sql` que precarga los 3 usuarios con hashes BCrypt reales, 3 proveedores TIC y 5 activos.
 
 #### 📄 [`backend/src/main/resources/application.properties`](./backend/src/main/resources/application.properties)
 - **¿Qué es?:** El cuaderno de ajustes del servidor.
@@ -130,6 +148,9 @@ Los *Enums* impiden introducir valores erróneos o faltas de ortografía en colu
 - **Valores:** `NINGUNA`, `BAJA`, `MEDIA`, `ALTA`, `CRITICA`.
 - **Qué hace:** Gravedad cualitativa estándar asociada a la puntuación numérica Base (0,0 a 10,0).
 
+#### 📄 [`CvssVersionConverter.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/converter/CvssVersionConverter.java)
+- **¿Qué hace?:** Es un traductor automático (`@Converter(autoApply = true)`) entre Java (`CvssVersion.V3_1` / `V4_0`) y la columna SQL (`"3.1"` / `"4.0"`), evitando que Hibernate guarde `"V3_1"` y choque con el `CHECK` de MySQL.
+
 ---
 
 ### 🏛️ 3.3. Entidades JPA (`model/entity/`): Los moldes de los datos
@@ -145,7 +166,7 @@ Cada una de estas clases representa una **tabla** en la base de datos relacional
 - **Relación:** Tiene una lista de activos (`assets`), relación 1:N integrada directamente en el modelo relacional.
 
 #### 📄 [`Asset.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Asset.java) (Tabla `assets`)
-- **Qué guarda:** Los activos tecnológicos de la empresa (ej. "API de pagos", "Base de datos Clientes").
+- **Qué guarda:** Los activos tecnológicos de la empresa (ej. "API de pagos", "Base de datos Clientes"), garantizando nombre único (`unique = true`).
 - **Relaciones:**
   - N:1 con `TicProvider`: sabe qué empresa externa lo gestiona (si es interno, este campo es nulo).
   - N:M con `Vulnerability`: un activo puede sufrir múltiples vulnerabilidades a la vez.
@@ -159,10 +180,10 @@ Cada una de estas clases representa una **tabla** en la base de datos relacional
 - **Identidad:** Dos vulnerabilidades se consideran iguales si tienen el mismo `cveId`.
 
 #### 📄 [`CvssAssessment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/CvssAssessment.java) (Tabla `cvss_assessments`)
-- **Qué guarda:** La valoración CVSS Base de una vulnerabilidad: versión (`3.1` o `4.0`), vector completo (ej. `CVSS:3.1/AV:N/AC:L/...`), puntuación (`0.0` a `10.0`) y severidad (`CRITICA`, `ALTA`, etc.).
+- **Qué guarda:** La valoración CVSS Base de una vulnerabilidad: versión tipada (`CvssVersion`), vector completo (ej. `CVSS:3.1/AV:N/AC:L/...`), puntuación (`0.0` a `10.0`), severidad (`CRITICA`, `ALTA`, etc.) e indicador `isCurrent` para distinguir la evaluación vigente.
 
 #### 📄 [`RemediationComment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/RemediationComment.java) (Tabla `remediation_comments`)
-- **Qué guarda:** El libro de firmas de los analistas. Cada vez que cambia el estado de una vulnerabilidad (CU4), registra quién actuó (`user`), la evidencia aportada (`commentText`), `previousStatus` y `newStatus`.
+- **Qué guarda:** El libro de firmas de los analistas. Cada vez que cambia el estado de una vulnerabilidad (CU4), registra quién actuó (`user`), la evidencia aportada (`commentText`) y los estados `previousStatus` / `newStatus` tipados con el enum `VulnerabilityStatus`.
 
 #### 📄 [`AuditLog.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/AuditLog.java) (Tabla `audit_logs`)
 - **Qué guarda:** Registro de auditoría de eventos relevantes del sistema (usuario, acción, entidad afectada, IP y marca temporal).
@@ -214,6 +235,13 @@ Permite combinar cualquiera de los 5 filtros obligatorios del enunciado (dejando
 - Al cambiar de estado (`updateStatus`), guarda el `RemediationComment` con `previousStatus` y `newStatus` dentro de la misma transacción atómica.
 - En `countByStatus()` y `countBySeverity()`, devuelve un `EnumMap` inicializado con `0L` en todas las categorías para que el dashboard siempre reciba un mapa completo.
 
+#### 📄 [`CvssValidator.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/validation/CvssValidator.java)
+- Comprueba que toda evaluación CVSS tenga versión válida (`3.1` o `4.0`), vector Base conforme a la sintaxis oficial de FIRST.org y con prefijo coherente (`CVSS:3.1/` o `CVSS:4.0/`), puntuación `0.0–10.0` (1 decimal) y severidad cualitativa exacta.
+
+#### 📄 [`VulnerabilityImportService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportService.java) (+ DTOs y `DatasetImportException`)
+- **¿Qué hace?:** Lee ficheros JSON de vulnerabilidades (`VulnerabilityImportDto` / `CvssImportDto`), valida todas las filas con `CvssValidator`, omite CVEs ya existentes en BD (`ImportReport`) y persiste las nuevas con sus activos y valoraciones CVSS.
+- **Seguridad transaccional:** Se ejecuta bajo `@Transactional(rollbackFor = Exception.class)`. Si un solo registro del fichero falla, lanza `DatasetImportException` (`RuntimeException`) revirtiendo toda la carga (**rollback completo**) y devolviendo la lista exacta de errores.
+
 ---
 
 ### 🧪 3.7. Archivos de Pruebas Automatizadas (`src/test/`)
@@ -237,8 +265,17 @@ Permite combinar cualquiera de los 5 filtros obligatorios del enunciado (dejando
 #### 📄 [`InitialDatasetsIntegrityTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/data/InitialDatasetsIntegrityTest.java)
 - Prueba automática sobre los 4 JSON reales de [`data/`](./data/) (`providers.json`, `actives.json`, `users.json`, `vulnerabilities.json`) que garantiza:
   - Mínimo **20 vulnerabilidades** sin `cve_id` duplicados y con activos existentes.
-  - Proveedores vinculados por FK existentes y los **3 roles obligatorios** (`ADMIN`, `ANALYST`, `VIEWER`) con hash BCrypt.
+  - Proveedores vinculados por FK existentes y los **3 roles obligatorios** (`ADMIN`, `ANALYST`, `VIEWER`) con hashes BCrypt reales validados con `BCryptPasswordEncoder`.
   - **Coherencia estricta CVSS:** versión (`3.1`/`4.0`) ↔ prefijo del vector (`CVSS:3.1/` o `CVSS:4.0/`) ↔ puntuación (`0.0–10.0`) ↔ severidad cualitativa oficial.
+
+#### 📄 [`SchemaValidationTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/database/SchemaValidationTest.java)
+- Ejecuta `database/schema.sql` en H2 y obliga a Hibernate a validarlo con `ddl-auto=validate`, comprobando además persistencia completa con `CvssVersionConverter` y enums.
+
+#### 📄 [`VulnerabilityImportServiceTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportServiceTest.java)
+- Verifica la importación real de las 20 vulnerabilidades de `data/vulnerabilities.json`, su idempotencia en una segunda pasada y el **rollback completo** cuando un registro tiene incoherencia CVSS o apunta a un activo inexistente.
+
+#### 📄 [`VulnerabilityServiceTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/service/VulnerabilityServiceTest.java)
+- Batería de **8 pruebas unitarias** con Mockito sobre `VulnerabilityServiceImpl` (búsquedas, alta, duplicados, transición de estado con comentario tipado y conteos del dashboard).
 
 ---
 
