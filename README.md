@@ -38,6 +38,19 @@ vulnfollowup/
 
 ---
 
+## 🎨 UI/UX Design & Prototypes
+
+The navigable **Figma** wireframes (Android Mobile App + Web SPA), basic **WCAG 2.1 AA** style guide, and static PNG backups are available for review:
+
+- **Figma File (Read-only prototype & UI Kit):** [VulnFollowUp — Wireframes Móvil y Web (WCAG 2.1 AA)](https://www.figma.com/design/bPdtTW6Iyqj5imsm0QEHXn)
+- **Static Backups (`docs/ui/`):**
+  - Style Guide & WCAG 2.1 AA Tokens: [00_guia_estilo_wcag.png](./docs/ui/00_guia_estilo_wcag.png)
+  - Android Mobile Wireframes (`M1`–`M5`): [`docs/ui/mobile/`](./docs/ui/mobile/)
+  - Web SPA Wireframes (`W1`–`W4`): [`docs/ui/web/`](./docs/ui/web/)
+- **Screen ↔ REST Endpoint Mapping:** [MAPEO_PANTALLAS_ENDPOINTS.md](./docs/ui/MAPEO_PANTALLAS_ENDPOINTS.md)
+
+---
+
 ## 📓 Development Activity Log
 For a step-by-step audit log of all technical decisions, implemented features, and changes made during development, refer to [BITACORA.md](./BITACORA.md).
 

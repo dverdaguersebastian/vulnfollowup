@@ -28,6 +28,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 4** | 30/10/2026 | Capa de persistencia JPA/Hibernate, repositorios, Criteria API y guía de archivos | Diego (`dverdaguersebastian`) | `#8` (`04.`) | **COMPLETADO** | AD, PSP, SGE (en BD) |
 | **Paso 5** | 26/11/2026 | Ajuste práctico de Roadmap FP (60 % el 11/12), 20 CVEs, filtro por responsable, agregaciones, `mvnw` y fix H2 | Diego (`dverdaguersebastian`) | `#1`, `#2`, `#7`, `#8` + Project `#2` | **COMPLETADO** | AD, PSP, SGE (en BD), IPE II |
 | **Paso 6** | 07/12/2026 | Ajustes BD (`data.sql`, `.env.example`, BCrypt real), tipado JPA, validador CVSS e importador JSON transaccional | Diego (`dverdaguersebastian`) | `#9` (`07.`) | **COMPLETADO** | AD |
+| **Paso 7** | 07/12/2026 | Wireframes navegables Figma (App Móvil y Web, WCAG 2.1 AA), respaldo estático en `docs/ui/` y mapeo pantalla ↔ endpoint | Dani (`danidaroca`) | `#15` (`11.`) | **COMPLETADO** | DI, PMDM |
 
 ---
 
@@ -219,6 +220,27 @@ Da soporte directo a la rúbrica común del enunciado:
 #### 3. 🎤 Claves para defender este paso en la presentación
 - *«¿Cómo garantizáis que una importación masiva con un registro corrupto no deja la base de datos a medias?»* Enseñando `VulnerabilityImportService`: cada lote corre bajo `@Transactional(rollbackFor = Exception.class)` y acumula todos los errores del JSON; si hay cualquier fallo (sintaxis CVSS, incoherencia puntuación-severidad o activo inexistente), lanza `DatasetImportException` (`RuntimeException`) revirtiendo toda la transacción y devolviendo el listado exacto de errores.
 - *«¿Por qué creasteis `CvssVersionConverter` en vez de `@Enumerated(EnumType.STRING)`?»* Porque en Java un enum no puede llamarse `3.1`, así que `@Enumerated(STRING)` guardaría `"V3_1"` y violaría el `CHECK` SQL; el `AttributeConverter` conserva tipado fuerte en Java y valores estándar `'3.1'`/`'4.0'` en SQL.
+
+---
+
+### 🔹 Paso 7: Wireframes Figma (App Móvil y Web, WCAG 2.1 AA), Respaldo Estático y Mapeo de Endpoints
+
+- **Fecha:** 7 de diciembre de 2026  
+- **Responsable:** Dani Daroca (`danidaroca`)  
+- **Issue asociada:** `#15` (*11. Wireframes Figma (App Móvil y Web, WCAG 2.1) y respaldo en docs/ui/*)  
+- **Estado:** ✅ Completado  
+- **Módulos implicados:** Desarrollo de Interfaces (DI), Programación Multimedia y Dispositivos Móviles (PMDM)  
+
+#### 1. Qué se ha hecho
+1. **Prototipo navegable y Guía de Estilo en Figma:** Creado el archivo con 3 páginas (`01 · Guía de Estilo (WCAG 2.1 AA)`, `02 · App Móvil (Prototipo Hito 11-12)` con pantallas `M1`–`M5` a `390×844` y `03 · SPA Web Desktop (Prototipo)` con pantallas `W1`–`W4` a `1440×900`) y transiciones interactivas (`ON_CLICK`).
+2. **Criterios de accesibilidad WCAG 2.1 AA:** Paleta de alto contraste (`≥ 6.4:1` en severidades y `17.4:1` en texto principal), codificación dual color + símbolo/texto (WCAG 1.4.1), áreas táctiles `≥ 48dp` en móvil y `≥ 44px` en web, foco visible (`2px`) y mensajes de error textuales.
+3. **Respaldo estático y documentación:** Exportadas las 10 capturas PNG en [`docs/ui/`](./docs/ui/) (`00_guia_estilo_wcag.png`, `mobile/`, `web/`), añadido el documento [`docs/ui/MAPEO_PANTALLAS_ENDPOINTS.md`](./docs/ui/MAPEO_PANTALLAS_ENDPOINTS.md) con la correspondencia pantalla ↔ caso de uso ↔ endpoint REST ↔ rol RBAC y actualizada la sección `UI/UX Design & Prototypes` en [`README.md`](./README.md).
+
+#### 2. Por qué se tomó esta decisión
+- Diseñar primero los flujos de **App Móvil** (`M1`–`M5`) y **SPA Web** (`W1`–`W4`) alineados con los endpoints del backend (`#10` y `#11`) y con la regla DORA de proveedores TIC evita retrabajos en la fase de implementación de clientes (`#31`, `#16`, `#17`, `#20`) y asegura la accesibilidad WCAG 2.1 AA desde el diseño.
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«¿Cómo garantizáis la accesibilidad WCAG 2.1 AA para daltonismo y lectura en móvil?»* Mostrando la guía de estilo (`docs/ui/00_guia_estilo_wcag.png`): ningún estado o severidad depende solo del color (cada badge combina fondo/borde con símbolo y texto), todos los contrastes superan `4.5:1` y los botones móviles cumplen `≥ 48dp`.
 
 ---
 
