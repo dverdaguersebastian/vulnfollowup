@@ -44,6 +44,7 @@ build.properties
 target/
 *.class
 *.jar
+!**/gradle/wrapper/gradle-wrapper.jar
 *.war
 *.ear
 *.nar
