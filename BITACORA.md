@@ -31,6 +31,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 7** | 07/12/2026 | Wireframes navegables Figma (App Móvil y Web, WCAG 2.1 AA), respaldo estático en `docs/ui/` y mapeo pantalla ↔ endpoint | Dani (`danidaroca`) | `#15` (`11.`) | **COMPLETADO** | DI, PMDM |
 | **Paso 8** | 07/12/2026 | Módulo Proveedores TIC (SGE/DORA): endpoints `/api/providers`, RBAC `ADMIN`, regla `"EN_RIESGO"` y BPMN en `docs/sge/` | Dani (`danidaroca`) & Diego (`dverdaguersebastian`) | `#11` (`09.`) | **COMPLETADO** | SGE, PSP |
 | **Paso 9** | 07/12/2026 | Cierre completo de IPE II: corrección PDF DAFO (`S.L.` + `MySQL`), hoja Excel de presupuesto, forma jurídica, plan y 3 actas | Dani (`danidaroca`) | `#3` (`05.`), `#4` (`06.`) | **COMPLETADO** | IPE II |
+| **Paso 10** | 07/12/2026 | Esqueleto compilable Clientes (`desktop-client/` + `android-app/`) y bloques de Memoria Hito + borrador Inglés (`docs/english/`) | Dani (`danidaroca`) | `#31` (`12.`), `#32` (`13.`) | **EN CURSO** *(pendiente `#10`)* | DI, PMDM, Inglés |
 
 ---
 
@@ -290,6 +291,26 @@ Da soporte directo a la rúbrica común del enunciado:
 
 #### 3. 🎤 Claves para defender este paso en la presentación
 - *«¿Por qué una S.L. y no autónomos o S.L.U.?»* Porque somos dos socios promotores al 50 % y comercializamos software de cumplimiento normativo DORA para proveedores del sector financiero, donde limitar la responsabilidad patrimonial al capital social (3.000 €) es indispensable.
+
+---
+
+### 🔹 Paso 10: Esqueletos Compilables de Clientes (`desktop-client/` y `android-app/`) y Bloques de Memoria del Hito + Inglés
+
+- **Fecha:** 7 de diciembre de 2026  
+- **Responsable:** Dani Daroca (`danidaroca`)  
+- **Issues asociadas:** `#31` (*12. Esqueleto funcional Clientes*) y `#32` (*13. Memoria PDF del Hito, Casos de Uso, README EN y Entrega ZIP*)  
+- **Estado:** 🔄 Avance completado en la parte de Dani *(pendiente integración E2E contra `POST /api/auth/login` y `GET /api/vulnerabilities` cuando se cierre `#10`)*  
+- **Módulos implicados:** Desarrollo de Interfaces (DI), Programación Multimedia y Dispositivos Móviles (PMDM), Ampliación de Inglés  
+
+#### 1. Qué se ha hecho
+1. **Esqueleto compilable SPA Web (`desktop-client/`):** Aplicación **React 19 + TypeScript + Vite** con estilo WCAG 2.1 AA, pantalla de Login HTTPS con URL configurable y selectores rápidos para los 3 roles (`ADMIN`, `ANALYST`, `VIEWER`), soporte para `POST /api/auth/login` (con *fallback* temporal HTTP Basic contra `/api/providers` hasta que `#10` publique JWT) y vistas iniciales de listado de vulnerabilidades y proveedores TIC con estados de carga, vacío y error.
+2. **Esqueleto compilable App Android (`android-app/`):** Proyecto **Android (Kotlin + Jetpack Compose Material 3)** con Gradle Wrapper incluido, configuración editable de URL (`https://10.0.2.2:8443`), Login contra `/api/auth/login` (aceptando TLS autofirmado local únicamente en modo `DEBUG`), listado con pestañas (`CVEs` y `Proveedores TIC`), estados de carga/error/reintento y test unitario JVM de parseo JSON.
+3. **Bloques de Dani para la Memoria del Hito e Inglés (`#32`):**
+   - Creado [`docs/english/TECHNICAL_GLOSSARY_AND_EXECUTIVE_SUMMARY.md`](./docs/english/TECHNICAL_GLOSSARY_AND_EXECUTIVE_SUMMARY.md) con el *Executive Summary* en inglés y un glosario técnico bilingüe de **32 términos**.
+   - Creado [`docs/MEMORIA_HITO_BLOQUE_DANI.md`](./docs/MEMORIA_HITO_BLOQUE_DANI.md) consolidando UI/UX WCAG + tabla pantalla ↔ endpoint, módulo SGE/BPMN, síntesis IPE II y borrador de declaración de uso responsable de IA.
+
+#### 2. Por qué se tomó esta decisión
+- Separar la entrega de `#31` y `#32` en commits progresivos permite dejar ambos clientes compilables y toda la parte documental de Dani lista con antelación al hito del 11/12, de modo que en cuanto `#10` exponga HTTPS + `POST /api/auth/login` + `GET /api/vulnerabilities` solo reste verificar la conexión extremo a extremo.
 
 ---
 
