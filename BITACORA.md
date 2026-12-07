@@ -30,6 +30,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 6** | 07/12/2026 | Ajustes BD (`data.sql`, `.env.example`, BCrypt real), tipado JPA, validador CVSS e importador JSON transaccional | Diego (`dverdaguersebastian`) | `#9` (`07.`) | **COMPLETADO** | AD |
 | **Paso 7** | 07/12/2026 | Wireframes navegables Figma (App Móvil y Web, WCAG 2.1 AA), respaldo estático en `docs/ui/` y mapeo pantalla ↔ endpoint | Dani (`danidaroca`) | `#15` (`11.`) | **COMPLETADO** | DI, PMDM |
 | **Paso 8** | 07/12/2026 | Módulo Proveedores TIC (SGE/DORA): endpoints `/api/providers`, RBAC `ADMIN`, regla `"EN_RIESGO"` y BPMN en `docs/sge/` | Dani (`danidaroca`) & Diego (`dverdaguersebastian`) | `#11` (`09.`) | **COMPLETADO** | SGE, PSP |
+| **Paso 9** | 07/12/2026 | Cierre completo de IPE II: corrección PDF DAFO (`S.L.` + `MySQL`), hoja Excel de presupuesto, forma jurídica, plan y 3 actas | Dani (`danidaroca`) | `#3` (`05.`), `#4` (`06.`) | **COMPLETADO** | IPE II |
 
 ---
 
@@ -268,6 +269,27 @@ Da soporte directo a la rúbrica común del enunciado:
 
 #### 3. 🎤 Claves para defender este paso en la presentación
 - *«¿Cómo evaluáis automáticamente el riesgo DORA de un proveedor TIC?»* Enseñando `TicProviderServiceImpl.computeDoraRiskReasons(...)`: combina la revisión contractual (`contractReviewDate < hoy`) con el estado de vulnerabilidades críticas pendientes sobre sus activos asociados, sin depender de un módulo ERP aislado.
+
+---
+
+### 🔹 Paso 9: Cierre Integral de IPE II (Ajuste PDF DAFO, Presupuesto Excel, Forma Jurídica, Plan y Actas)
+
+- **Fecha:** 7 de diciembre de 2026  
+- **Responsable:** Dani Daroca (`danidaroca`)  
+- **Issues asociadas:** `#3` (*05. IPE II: Lean Canvas, competencia y DAFO*) y `#4` (*06. IPE II: Presupuesto, forma jurídica, actas y plan de trabajo*)  
+- **Estado:** ✅ Completado  
+- **Módulos implicados:** IPE II  
+
+#### 1. Qué se ha hecho
+1. **Corrección y consolidación del PDF estratégico (`#3`):** Actualizado [`docs/ipe/VulnFollowUp - Plan de Negocio y Analisis Estrategico DAFO.pdf`](./docs/ipe/VulnFollowUp%20-%20Plan%20de%20Negocio%20y%20Analisis%20Estrategico%20DAFO.pdf) sustituyendo `PostgreSQL` por **`MySQL`** y `S.L.U.` por **`Sociedad de Responsabilidad Limitada (S.L.)`** constituida por los dos socios promotores (`Diego Verdaguer` y `Dani Daroca`), manteniendo la referencia activa a la regla DORA `"EN_RIESGO"`.
+2. **Hoja de cálculo de presupuesto y ROI (`#4`):** Creado [`docs/ipe/Presupuesto_Viabilidad_VulnFollowUp.xlsx`](./docs/ipe/Presupuesto_Viabilidad_VulnFollowUp.xlsx) con fórmulas dinámicas en 3 hojas (`1_Costes_Desarrollo` 70 h a 35 €/h, `2_Infraestructura_OPEX` 60 €/mes cloud + gestoría y `3_Precios_SaaS_y_ROI` para los planes de 29 €, 79 € y 199 €/mes).
+3. **Forma jurídica, plan de trabajo y actas (`#4`):** Redactado [`docs/ipe/Viabilidad_Forma_Juridica_Plan_y_Actas.md`](./docs/ipe/Viabilidad_Forma_Juridica_Plan_y_Actas.md) con la comparativa jurídica de la `S.L.`, el reparto de roles por fases y **3 actas de reunión de seguimiento** (`22/10/2026`, `26/11/2026` y `07/12/2026`).
+
+#### 2. Por qué se tomó esta decisión
+- Alinear al 100 % la memoria económica y mercantil de IPE II con la arquitectura real del código (`MySQL`, 2 socios cofundadores en `S.L.`, 70 h totales / 50 h de núcleo técnico) evita contradicciones ante el tribunal durante la defensa cruzada entre módulos técnicos y transversales.
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«¿Por qué una S.L. y no autónomos o S.L.U.?»* Porque somos dos socios promotores al 50 % y comercializamos software de cumplimiento normativo DORA para proveedores del sector financiero, donde limitar la responsabilidad patrimonial al capital social (3.000 €) es indispensable.
 
 ---
 
