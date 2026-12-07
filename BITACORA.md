@@ -29,6 +29,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 5** | 26/11/2026 | Ajuste práctico de Roadmap FP (60 % el 11/12), 20 CVEs, filtro por responsable, agregaciones, `mvnw` y fix H2 | Diego (`dverdaguersebastian`) | `#1`, `#2`, `#7`, `#8` + Project `#2` | **COMPLETADO** | AD, PSP, SGE (en BD), IPE II |
 | **Paso 6** | 07/12/2026 | Ajustes BD (`data.sql`, `.env.example`, BCrypt real), tipado JPA, validador CVSS e importador JSON transaccional | Diego (`dverdaguersebastian`) | `#9` (`07.`) | **COMPLETADO** | AD |
 | **Paso 7** | 07/12/2026 | Wireframes navegables Figma (App Móvil y Web, WCAG 2.1 AA), respaldo estático en `docs/ui/` y mapeo pantalla ↔ endpoint | Dani (`danidaroca`) | `#15` (`11.`) | **COMPLETADO** | DI, PMDM |
+| **Paso 8** | 07/12/2026 | Módulo Proveedores TIC (SGE/DORA): endpoints `/api/providers`, RBAC `ADMIN`, regla `"EN_RIESGO"` y BPMN en `docs/sge/` | Dani (`danidaroca`) & Diego (`dverdaguersebastian`) | `#11` (`09.`) | **COMPLETADO** | SGE, PSP |
 
 ---
 
@@ -241,6 +242,32 @@ Da soporte directo a la rúbrica común del enunciado:
 
 #### 3. 🎤 Claves para defender este paso en la presentación
 - *«¿Cómo garantizáis la accesibilidad WCAG 2.1 AA para daltonismo y lectura en móvil?»* Mostrando la guía de estilo (`docs/ui/00_guia_estilo_wcag.png`): ningún estado o severidad depende solo del color (cada badge combina fondo/borde con símbolo y texto), todos los contrastes superan `4.5:1` y los botones móviles cumplen `≥ 48dp`.
+
+---
+
+### 🔹 Paso 8: Módulo Proveedores TIC (SGE/DORA): Endpoints API, Regla `"EN_RIESGO"`, RBAC y BPMN
+
+- **Fecha:** 7 de diciembre de 2026  
+- **Responsable:** Dani Daroca (`danidaroca`) & Diego Verdaguer (`dverdaguersebastian`)  
+- **Issue asociada:** `#11` (*09. Módulo Proveedores TIC (SGE/DORA): Endpoints API, Regla de Negocio y BPMN*)  
+- **Estado:** ✅ Completado y verificado  
+- **Módulos implicados:** Sistemas de Gestión Empresarial (SGE), Programación de Servicios y Procesos (PSP)  
+
+#### 1. Qué se ha hecho
+1. **Diagrama y documentación BPMN (`docs/sge/`):**
+   - Modelo estándar BPMN 2.0 XML ([`docs/sge/proceso_proveedores_tic.bpmn`](./docs/sge/proceso_proveedores_tic.bpmn)), diagrama visual vectorial ([`docs/sge/proceso_proveedores_tic.svg`](./docs/sge/proceso_proveedores_tic.svg)) y guía detallada ([`docs/sge/GESTION_PROVEEDORES_TIC_BPMN.md`](./docs/sge/GESTION_PROVEEDORES_TIC_BPMN.md)) cubriendo alta, evaluación de criticidad DORA, contrato, revisión periódica y ciclo de mitigación.
+2. **Capa Web, Seguridad RBAC y Servicio DORA (`backend/`):**
+   - Añadidos `spring-boot-starter-web`, `spring-boot-starter-security` y `spring-security-test` en [`backend/pom.xml`](./backend/pom.xml).
+   - Implementados [`TicProviderService`](./backend/src/main/java/es/nebrija/vulnfollowup/service/TicProviderService.java) y [`TicProviderServiceImpl`](./backend/src/main/java/es/nebrija/vulnfollowup/service/impl/TicProviderServiceImpl.java) con DTOs tipados en `dto/provider/` y la regla de negocio DORA que marca un proveedor como `"EN_RIESGO"` si tiene `contract_review_date` vencida o criticidad `CRITICA` con vulnerabilidades `CRITICA` abiertas (`ABIERTA` / `PENDIENTE_REMEDIACION`).
+   - Expuesto [`TicProviderController`](./backend/src/main/java/es/nebrija/vulnfollowup/controller/TicProviderController.java) (`GET /api/providers`, `POST/PUT /api/providers`, `GET /api/providers/{id}/report`) con [`RbacSecurityConfig`](./backend/src/main/java/es/nebrija/vulnfollowup/security/RbacSecurityConfig.java) y [`DatabaseUserDetailsService`](./backend/src/main/java/es/nebrija/vulnfollowup/security/DatabaseUserDetailsService.java) restringiendo `POST`/`PUT` exclusivamente a `ADMIN` (`403` para `ANALYST` y `VIEWER`, `401` sin autenticar).
+3. **Verificación automatizada (30/30 tests en verde):**
+   - [`TicProviderServiceTest`](./backend/src/test/java/es/nebrija/vulnfollowup/service/TicProviderServiceTest.java) (4 tests unitarios de regla `"EN_RIESGO"` y validaciones) y [`TicProviderControllerTest`](./backend/src/test/java/es/nebrija/vulnfollowup/controller/TicProviderControllerTest.java) (3 tests MockMvc con roles reales en H2).
+
+#### 2. Por qué se tomó esta decisión
+- Separar los endpoints de `/api/providers` en DTOs específicos evita serializar entidades JPA con carga `LAZY` (coherente con `open-in-view=false`) y permite reutilizar `RbacSecurityConfig` cuando se incorpore el filtro JWT + HTTPS en `#10`.
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«¿Cómo evaluáis automáticamente el riesgo DORA de un proveedor TIC?»* Enseñando `TicProviderServiceImpl.computeDoraRiskReasons(...)`: combina la revisión contractual (`contractReviewDate < hoy`) con el estado de vulnerabilidades críticas pendientes sobre sus activos asociados, sin depender de un módulo ERP aislado.
 
 ---
 

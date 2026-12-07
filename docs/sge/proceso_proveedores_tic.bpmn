@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_TicProviders"
+                  targetNamespace="https://vulnfollowup.nebrija.es/bpmn/tic-providers">
+
+  <bpmn:collaboration id="Collaboration_DORA_TIC">
+    <bpmn:participant id="Participant_VulnFollowUp" name="Gestión de Proveedores TIC (Marco DORA / SGE)" processRef="Process_TicProviders" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_TicProviders" name="Gestión de Proveedores TIC DORA" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Admin" name="Administrador (ADMIN)">
+        <bpmn:flowNodeRef>StartEvent_NeedProvider</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RegisterProvider</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EvaluateCriticality</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RegisterContractAndAssets</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateReviewDate</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Plataforma VulnFollowUp (Motor DORA)">
+        <bpmn:flowNodeRef>Timer_PeriodicReview</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EvaluateDoraRule</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_IsAtRisk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_MarkCompliant</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_MarkAtRiskAndReport</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Compliant</bpmn:EndEvent>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Analyst" name="Analista de Seguridad (ANALYST)">
+        <bpmn:flowNodeRef>Task_ReviewRiskReport</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Mitigated</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="StartEvent_NeedProvider" name="Alta / necesidad de proveedor TIC">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:userTask id="Task_RegisterProvider" name="Registrar proveedor TIC (POST /api/providers)">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_EvaluateCriticality" name="Evaluar criticidad DORA (BAJA..CRITICA)">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_RegisterContractAndAssets" name="Registrar contrato, fecha revisión y vincular activos">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:intermediateCatchEvent id="Timer_PeriodicReview" name="Revisión periódica / consulta API">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_1" />
+    </bpmn:intermediateCatchEvent>
+
+    <bpmn:serviceTask id="Task_EvaluateDoraRule" name="Evaluar regla DORA: ¿contract_review_date vencida o crítico con CVE crítica abierta?">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gateway_IsAtRisk" name="¿Proveedor en riesgo?">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_NoRisk</bpmn:outgoing>
+      <bpmn:outgoing>Flow_AtRisk</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_MarkCompliant" name="Estado CONFORME">
+      <bpmn:incoming>Flow_NoRisk</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndOk</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="Task_MarkAtRiskAndReport" name="Marcar EN_RIESGO y generar informe (/report)">
+      <bpmn:incoming>Flow_AtRisk</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToAnalyst</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:userTask id="Task_ReviewRiskReport" name="Analizar CVEs pendientes y planificar remediación (CU4)">
+      <bpmn:incoming>Flow_ToAnalyst</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToAdminUpdate</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:userTask id="Task_UpdateReviewDate" name="Renovar contrato y actualizar datos (PUT /api/providers/{id})">
+      <bpmn:incoming>Flow_ToAdminUpdate</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndMitigated</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:endEvent id="EndEvent_Compliant" name="Proveedor conforme bajo seguimiento">
+      <bpmn:incoming>Flow_EndOk</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="EndEvent_Mitigated" name="Riesgo contractual / técnico mitigado">
+      <bpmn:incoming>Flow_EndMitigated</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_NeedProvider" targetRef="Task_RegisterProvider" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_RegisterProvider" targetRef="Task_EvaluateCriticality" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_EvaluateCriticality" targetRef="Task_RegisterContractAndAssets" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_RegisterContractAndAssets" targetRef="Timer_PeriodicReview" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Timer_PeriodicReview" targetRef="Task_EvaluateDoraRule" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_EvaluateDoraRule" targetRef="Gateway_IsAtRisk" />
+    <bpmn:sequenceFlow id="Flow_NoRisk" name="No" sourceRef="Gateway_IsAtRisk" targetRef="Task_MarkCompliant" />
+    <bpmn:sequenceFlow id="Flow_AtRisk" name="Sí" sourceRef="Gateway_IsAtRisk" targetRef="Task_MarkAtRiskAndReport" />
+    <bpmn:sequenceFlow id="Flow_EndOk" sourceRef="Task_MarkCompliant" targetRef="EndEvent_Compliant" />
+    <bpmn:sequenceFlow id="Flow_ToAnalyst" sourceRef="Task_MarkAtRiskAndReport" targetRef="Task_ReviewRiskReport" />
+    <bpmn:sequenceFlow id="Flow_ToAdminUpdate" sourceRef="Task_ReviewRiskReport" targetRef="Task_UpdateReviewDate" />
+    <bpmn:sequenceFlow id="Flow_EndMitigated" sourceRef="Task_UpdateReviewDate" targetRef="EndEvent_Mitigated" />
+  </bpmn:process>
+</bpmn:definitions>
