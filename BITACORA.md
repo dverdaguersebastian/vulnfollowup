@@ -31,7 +31,8 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 7** | 07/12/2026 | Wireframes navegables Figma (App Móvil y Web, WCAG 2.1 AA), respaldo estático en `docs/ui/` y mapeo pantalla ↔ endpoint | Dani (`danidaroca`) | `#15` (`11.`) | **COMPLETADO** | DI, PMDM |
 | **Paso 8** | 07/12/2026 | Módulo Proveedores TIC (SGE/DORA): endpoints `/api/providers`, RBAC `ADMIN`, regla `"EN_RIESGO"` y BPMN en `docs/sge/` | Dani (`danidaroca`) & Diego (`dverdaguersebastian`) | `#11` (`09.`) | **COMPLETADO** | SGE, PSP |
 | **Paso 9** | 07/12/2026 | Cierre completo de IPE II: corrección PDF DAFO (`S.L.` + `MySQL`), hoja Excel de presupuesto, forma jurídica, plan y 3 actas | Dani (`danidaroca`) | `#3` (`05.`), `#4` (`06.`) | **COMPLETADO** | IPE II |
-| **Paso 10** | 07/12/2026 | Esqueleto compilable Clientes (`desktop-client/` + `android-app/`) y bloques de Memoria Hito + borrador Inglés (`docs/english/`) | Dani (`danidaroca`) | `#31` (`12.`), `#32` (`13.`) | **EN CURSO** *(pendiente `#10`)* | DI, PMDM, Inglés |
+| **Paso 10** | 07/12/2026 | Esqueleto compilable Clientes (`desktop-client/` + `android-app/`) y bloques de Memoria Hito + borrador Inglés (`docs/english/`) | Dani (`danidaroca`) | `#31` (`12.`), `#32` (`13.`) | **COMPLETADO** *(bloque Dani)* | DI, PMDM, Inglés |
+| **Paso 11** | 08/12/2026 | API REST sobre HTTPS/SSL, Seguridad JWT + RBAC, DTOs validados (`@Valid`) y DAO JDBC (`DashboardJdbcDao`) | Diego (`dverdaguersebastian`) | `#10` (`08.`) | **COMPLETADO** | PSP, AD |
 
 ---
 
@@ -49,6 +50,8 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Configuración externalizada (`${ENV_VAR:default}`) + hashes BCrypt** | Credenciales fijas o contraseñas en texto plano | Cumple el apartado 10 de seguridad del enunciado: no se suben contraseñas reales al repositorio público (solo plantilla `.env.example`) y las cuentas de demo utilizan hashes BCrypt reales (`BCryptPasswordEncoder`, coste 10). |
 | **`AttributeConverter` (`CvssVersionConverter`)** | Mapear `version` como `String` libre o `@Enumerated(STRING)` | `@Enumerated(STRING)` guardaría `"V3_1"` y violaría el `CHECK (version IN ('3.1', '4.0'))`; un `String` perdería tipado seguro. El converter traduce automáticamente `CvssVersion.V3_1` ↔ `"3.1"`. |
 | **Importador JSON con `@Transactional` + `DatasetImportException` (`RuntimeException`)** | Capturar errores fila a fila y hacer commit parcial, o usar `Exception` checked | Si el lote tiene un solo error CVSS o un activo inexistente, Spring revierte todos los `INSERT` previos (**rollback atómico**) y devuelve un informe detallado de errores acumulados. |
+| **API REST *stateless* sobre HTTPS/SSL + JWT + RBAC** | Sesiones HTTP con cookie (`JSESSIONID`) o HTTP sin cifrar | Un único backend sirve tanto a la SPA Web como a la App Android sin estado en servidor; los tokens JWT firmados con HMAC-SHA256 expiran en 1 h y el keystore `PKCS12` local se externaliza fuera de Git. |
+| **Coexistencia JPA + DAO JDBC puro (`JdbcTemplate`)** | Usar únicamente ORM también para métricas del dashboard | Cumple la doble exigencia de Acceso a Datos y evita hidratar entidades completas para calcular conteos y medias agregadas (`WHERE is_current = TRUE`) directamente en SQL. |
 | **Despliegue ligero con `docker-compose.yml`** | Instaladores nativos complejos (Electron / Tauri) | Permite levantar MySQL + Backend + SPA Web de forma reproducible en la defensa final y en el equipo del evaluador sin problemas de dependencias del sistema operativo. |
 
 ---
@@ -314,4 +317,40 @@ Da soporte directo a la rúbrica común del enunciado:
 
 ---
 
-*(Las siguientes entradas se añadirán consecutivamente al completar la API REST con HTTPS/RBAC `#10` y el resto de hitos del Roadmap).*
+---
+
+### 🔹 Paso 11: API REST sobre HTTPS/SSL, Seguridad JWT/RBAC, DTOs y DAO JDBC
+
+- **Fecha:** 8 de diciembre de 2026  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`)  
+- **Issue asociada:** `#10` (*08. API REST Spring Boot sobre HTTPS/SSL, Seguridad RBAC, DTOs y DAO JDBC*)  
+- **Estado:** ✅ Completado y verificado  
+- **Módulos implicados:** Programación de Servicios y Procesos (PSP), Acceso a Datos (AD)  
+
+#### 1. Qué se ha hecho
+1. **HTTPS/SSL local y configuración externalizada:**
+   - Añadidos `spring-boot-starter-web`, `spring-boot-starter-security`, `jjwt` (`0.12.6`) y `spring-security-test` en [`backend/pom.xml`](./backend/pom.xml).
+   - Configurado HTTPS en el puerto `8443` mediante keystore `PKCS12` (`server.ssl.*` externalizado en [`application.properties`](./backend/src/main/resources/application.properties) y desactivado en [`application-test.properties`](./backend/src/test/resources/application-test.properties) para tests), actualizando [`.env.example`](./.env.example).
+2. **Seguridad unificada Spring Security 6 + JWT + RBAC (`security/`):**
+   - Implementados [`CustomUserDetailsService`](./backend/src/main/java/es/nebrija/vulnfollowup/security/CustomUserDetailsService.java), [`JwtService`](./backend/src/main/java/es/nebrija/vulnfollowup/security/JwtService.java) (HMAC-SHA256, expiración corta 1 h), [`JwtAuthenticationFilter`](./backend/src/main/java/es/nebrija/vulnfollowup/security/JwtAuthenticationFilter.java) y [`SecurityConfig`](./backend/src/main/java/es/nebrija/vulnfollowup/security/SecurityConfig.java) (`STATELESS`, CORS parametrizado, compatibilidad HTTP Basic + JWT Bearer, respuestas JSON `401`/`403` y matriz RBAC completa incluyendo `/api/providers/**` solo `ADMIN` en escritura y `VIEWER` solo lectura).
+   - Reconciliadas las clases temporales previas (`RbacSecurityConfig`, `DatabaseUserDetailsService`, `RestExceptionHandler`) en la configuración unificada.
+3. **DAO JDBC puro y Auditoría:**
+   - Creado [`DashboardJdbcDao`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDao.java) con `JdbcTemplate` para calcular conteos, media Base CVSS y agrupaciones filtrando evaluaciones vigentes (`is_current = TRUE`).
+   - Creados [`AuditLogService`](./backend/src/main/java/es/nebrija/vulnfollowup/service/AuditLogService.java) y [`AssetService`](./backend/src/main/java/es/nebrija/vulnfollowup/service/AssetService.java), además de ampliar [`VulnerabilityServiceImpl`](./backend/src/main/java/es/nebrija/vulnfollowup/service/impl/VulnerabilityServiceImpl.java) con mapeo transaccional a DTOs (alineados con `desktop-client/` y `android-app/`), rotación de `isCurrent` y auditoría en `audit_logs`.
+4. **DTOs `@Valid`, `@RestControllerAdvice` y Controladores REST (`web/`):**
+   - Creado [`GlobalExceptionHandler`](./backend/src/main/java/es/nebrija/vulnfollowup/web/advice/GlobalExceptionHandler.java) para normalizar errores `400`, `401`, `403`, `404` y `409`.
+   - Expuestos los controladores: [`AuthController`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/AuthController.java) (`POST /api/auth/login`), [`AssetController`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/AssetController.java) (`GET/POST/PUT /api/assets`), [`VulnerabilityController`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/VulnerabilityController.java) (`GET/POST /api/vulnerabilities`, `GET /{id}`, `PATCH /{id}/status`, `POST /{id}/assessment`, `POST /import`) y [`DashboardController`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/DashboardController.java) (`GET /api/dashboard/summary`).
+5. **Verificación automatizada (36/36 tests en verde):**
+   - Añadidos [`DashboardJdbcDaoTest`](./backend/src/test/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDaoTest.java) y [`ApiSecurityAndEndpointsIntegrationTest`](./backend/src/test/java/es/nebrija/vulnfollowup/web/ApiSecurityAndEndpointsIntegrationTest.java) (`MockMvc` + JWT + RBAC + rollback en importación multipart), junto a los 7 tests de [`TicProviderControllerTest`](./backend/src/test/java/es/nebrija/vulnfollowup/controller/TicProviderControllerTest.java) y [`TicProviderServiceTest`](./backend/src/test/java/es/nebrija/vulnfollowup/service/TicProviderServiceTest.java).
+
+#### 2. Por qué se tomó esta decisión
+- **Identidad extraída del JWT (`Authentication`), nunca del body JSON:** En `PATCH /api/vulnerabilities/{id}/status` y en los logs de auditoría se resuelve el autor desde el token verificado por `JwtAuthenticationFilter` para impedir suplantaciones de identidad.
+- **DTOs mapeados dentro de `@Transactional`:** Con `spring.jpa.open-in-view=false`, transformar las entidades a DTOs dentro de la capa de servicio evita `LazyInitializationException` y mantiene el aislamiento estricto entre capas.
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«¿Cómo protegéis las comunicaciones y las rutas según el rol?»* El servidor opera sobre **HTTPS/SSL (TLS con keystore PKCS12)**, emite tokens JWT firmados con HMAC-SHA256 de vida corta y valida el rol en servidor mediante `SecurityFilterChain`: un usuario `VIEWER` puede consultar (`GET`), un `ANALYST` puede gestionar activos/vulnerabilidades pero recibe `403` en `POST/PUT /api/providers` (solo `ADMIN`).
+- *«¿Dónde combináis JPA con JDBC en el backend?»* El catálogo, filtros dinámicos Criteria API y transacciones ACID usan JPA/Hibernate, mientras que `DashboardJdbcDao` usa `JdbcTemplate` con SQL nativo agregado para el endpoint `/api/dashboard/summary`.
+
+---
+
+*(Las siguientes entradas se añadirán consecutivamente al completar Concurrencia/Postman `#12` y el resto de hitos del Roadmap).*

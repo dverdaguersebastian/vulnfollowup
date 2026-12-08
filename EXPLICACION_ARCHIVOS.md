@@ -61,30 +61,51 @@ backend/
     │       │   ├── RemediationCommentRepository.java
     │       │   ├── AuditLogRepository.java
     │       │   ├── VulnerabilityRepository.java          # Repositorio principal (Specification + agregaciones)
-    │       │   └── specification/
-    │       │       ├── VulnerabilityFilter.java          # La caja donde metes los filtros opcionales
-    │       │       └── VulnerabilitySpecification.java   # El traductor de filtros a consultas SQL seguras
+    │       │   ├── specification/
+    │       │   │   ├── VulnerabilityFilter.java          # La caja donde metes los filtros opcionales
+    │       │   │   └── VulnerabilitySpecification.java   # El traductor de filtros a consultas SQL seguras
+    │       │   └── jdbc/
+    │       │       └── DashboardJdbcDao.java             # DAO JDBC puro (JdbcTemplate) para métricas
     │       │
-    │       └── service/                                  # 7. La lógica y reglas de negocio
-    │           ├── VulnerabilityService.java             # Contrato de lo que el sistema sabe hacer
-    │           ├── impl/VulnerabilityServiceImpl.java    # El que ejecuta las reglas y coordina todo
-    │           ├── validation/CvssValidator.java         # Validador estricto CVSS v3.1 / v4.0
-    │           └── importer/                             # Importador JSON transaccional (CU1 / #9)
-    │               ├── VulnerabilityImportService.java   # Carga atómica @Transactional con rollback completo
-    │               ├── DatasetImportException.java       # Excepción unchecked con lista de errores detallada
-    │               └── dto/
-    │                   ├── VulnerabilityImportDto.java   # Molde JSON de vulnerabilidad
-    │                   ├── CvssImportDto.java            # Molde JSON del bloque cvss
-    │                   └── ImportReport.java             # Resumen de importación (importados/omitidos)
+    │       ├── security/                                 # 6b. Seguridad HTTPS / JWT / RBAC (PSP)
+    │       │   ├── CustomUserDetailsService.java         # Adapta User de BD a Spring Security
+    │       │   ├── JwtService.java                       # Firma y valida tokens JWT HMAC-SHA256
+    │       │   ├── JwtAuthenticationFilter.java          # Lee Authorization: Bearer y autentica la petición
+    │       │   └── SecurityConfig.java                   # Cadena de filtros, CORS y matriz RBAC
+    │       │
+    │       ├── service/                                  # 7. La lógica y reglas de negocio
+    │       │   ├── AuditLogService.java                  # Registro centralizado de trazabilidad (audit_logs)
+    │       │   ├── AssetService.java                     # Lógica CRUD y DTOs de activos tecnológicos
+    │       │   ├── VulnerabilityService.java             # Contrato de lo que el sistema sabe hacer
+    │       │   ├── impl/VulnerabilityServiceImpl.java    # El que ejecuta las reglas y coordina todo
+    │       │   ├── validation/CvssValidator.java         # Validador estricto CVSS v3.1 / v4.0
+    │       │   └── importer/                             # Importador JSON transaccional (CU1 / #9)
+    │       │       ├── VulnerabilityImportService.java   # Carga atómica @Transactional con rollback completo
+    │       │       ├── DatasetImportException.java       # Excepción unchecked con lista de errores detallada
+    │       │       └── dto/
+    │       │           ├── VulnerabilityImportDto.java   # Molde JSON de vulnerabilidad
+    │       │           ├── CvssImportDto.java            # Molde JSON del bloque cvss
+    │       │           └── ImportReport.java             # Resumen de importación (importados/omitidos)
+    │       │
+    │       └── web/                                      # 8. Capa REST (Controladores, DTOs y Errores)
+    │           ├── advice/GlobalExceptionHandler.java    # Traduce excepciones a JSON 400/401/403/404/409
+    │           ├── controller/
+    │           │   ├── AuthController.java               # POST /api/auth/login
+    │           │   ├── AssetController.java              # GET/POST/PUT /api/assets
+    │           │   ├── VulnerabilityController.java      # CRUD, filtros, estado, assessment e import
+    │           │   └── DashboardController.java          # GET /api/dashboard/summary
+    │           └── dto/                                  # Records @Valid de entrada y salida HTTP
     │
-    └── test/                                             # 8. Las pruebas para demostrar que no falla
-        ├── resources/application-test.properties         # Configuración de base de datos volátil H2
+    └── test/                                             # 9. Las pruebas para demostrar que no falla
+        ├── resources/application-test.properties         # Configuración de base de datos volátil H2 (sin SSL)
         └── java/es/nebrija/vulnfollowup/
             ├── data/InitialDatasetsIntegrityTest.java    # Valida los 4 JSON de ../data/, BCrypt y CVSS
             ├── database/SchemaValidationTest.java        # Valida schema.sql frente a JPA con ddl-auto=validate
             ├── repository/VulnerabilityRepositoryTest.java # Batería de 10 pruebas Criteria/JPQL en H2
+            ├── repository/jdbc/DashboardJdbcDaoTest.java # Pruebas SQL nativas del DAO JDBC
             ├── service/VulnerabilityServiceTest.java     # Pruebas unitarias Mockito de VulnerabilityServiceImpl
-            └── service/importer/VulnerabilityImportServiceTest.java # Pruebas de importación real + rollback
+            ├── service/importer/VulnerabilityImportServiceTest.java # Pruebas de importación real + rollback
+            └── web/ApiSecurityAndEndpointsIntegrationTest.java # Suite MockMvc de JWT, RBAC y endpoints REST
 ```
 
 ---
@@ -275,7 +296,24 @@ Permite combinar cualquiera de los 5 filtros obligatorios del enunciado (dejando
 - Verifica la importación real de las 20 vulnerabilidades de `data/vulnerabilities.json`, su idempotencia en una segunda pasada y el **rollback completo** cuando un registro tiene incoherencia CVSS o apunta a un activo inexistente.
 
 #### 📄 [`VulnerabilityServiceTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/service/VulnerabilityServiceTest.java)
-- Batería de **8 pruebas unitarias** con Mockito sobre `VulnerabilityServiceImpl` (búsquedas, alta, duplicados, transición de estado con comentario tipado y conteos del dashboard).
+- Batería de **8 pruebas unitarias** sobre `VulnerabilityServiceImpl` (búsquedas, alta, duplicados, transición de estado con comentario tipado y conteos del dashboard).
+
+---
+
+### 🔐 3.8. Seguridad JWT/RBAC, DAO JDBC y Capa REST (`security/`, `repository/jdbc/`, `web/`)
+
+#### 📄 [`security/`](./backend/src/main/java/es/nebrija/vulnfollowup/security/SecurityConfig.java)
+- `CustomUserDetailsService`, `JwtService`, `JwtAuthenticationFilter` y `SecurityConfig`: autentican con BCrypt, emiten tokens JWT HMAC-SHA256 (1 h), desactivan sesiones en servidor (`STATELESS`), devuelven errores JSON `401`/`403` y bloquean escrituras al rol `VIEWER`.
+
+#### 📄 [`DashboardJdbcDao.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDao.java)
+- Ejecuta consultas SQL nativas mediante `JdbcTemplate` sobre `vulnerabilities`, `assets`, `tic_providers` y `cvss_assessments` (`WHERE is_current = TRUE`) para alimentar `GET /api/dashboard/summary`.
+
+#### 📄 [`GlobalExceptionHandler.java`](./backend/src/main/java/es/nebrija/vulnfollowup/web/advice/GlobalExceptionHandler.java) y Controladores (`web/controller/`)
+- **`AuthController`:** `POST /api/auth/login` con emisión de JWT y auditoría.
+- **`AssetController`:** `GET/POST/PUT /api/assets` con DTOs validados (`@Valid`).
+- **`VulnerabilityController`:** búsqueda paginada con filtros, detalle por ID, alta con CVSS, `PATCH /{id}/status` con evidencia obligatoria, `POST /{id}/assessment` y `POST /import` (JSON o multipart).
+- **`DashboardController`:** `GET /api/dashboard/summary`.
+- Verificados mediante [`DashboardJdbcDaoTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDaoTest.java) y [`ApiSecurityAndEndpointsIntegrationTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/web/ApiSecurityAndEndpointsIntegrationTest.java).
 
 ---
 
