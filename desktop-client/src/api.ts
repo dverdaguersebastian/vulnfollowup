@@ -53,45 +53,6 @@ export function inferRole(username: string, explicitRole?: string): UserRole {
   return "VIEWER";
 }
 
-export function mapVulnerabilityPage(raw: unknown): VulnerabilityItem[] {
-  const list: Record<string, unknown>[] = Array.isArray(raw)
-    ? (raw as Record<string, unknown>[])
-    : Array.isArray((raw as { content?: unknown[] })?.content)
-      ? ((raw as { content: Record<string, unknown>[] }).content)
-      : [];
-
-  return list.map((item, idx) => {
-    const rawAssets = Array.isArray(item.affectedAssets)
-      ? item.affectedAssets
-      : Array.isArray(item.assets)
-        ? item.assets
-        : [];
-    return {
-      id: Number(item.id ?? idx + 1),
-      cveId: String(item.cveId ?? item.cve_id ?? "SIN-ID"),
-      title: String(item.title ?? ""),
-      status: String(item.status ?? "ABIERTA"),
-      severity: item.severity ? String(item.severity) : null,
-      baseScore: item.baseScore != null ? Number(item.baseScore) : null,
-      reportedDate: item.reportedDate ? String(item.reportedDate) : null,
-      targetResolutionDate: item.targetResolutionDate ? String(item.targetResolutionDate) : null,
-      assignedToUsername: item.assignedToUsername ? String(item.assignedToUsername) : null,
-      affectedAssets: rawAssets
-        .map((a: unknown) => (typeof a === "string" ? a : String((a as { name?: unknown })?.name ?? "")))
-        .filter(Boolean)
-    };
-  });
-}
-
-async function readApiError(res: Response, fallback: string): Promise<string> {
-  try {
-    const err = (await res.json()) as { message?: string; error?: string };
-    return err.message || err.error || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 async function parseApiError(res: Response, fallback: string): Promise<string> {
   try {
     const body = (await res.json()) as {

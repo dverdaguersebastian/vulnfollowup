@@ -18,15 +18,13 @@ function mapAffectedAssets(item) {
     .filter(Boolean);
 }
 
-function mapAffectedAssets(item) {
-  const rawAssets = Array.isArray(item.affectedAssets)
-    ? item.affectedAssets
-    : Array.isArray(item.assets)
-      ? item.assets
-      : [];
-  return rawAssets
-    .map((a) => (typeof a === "string" ? a : String(a?.name ?? "")))
-    .filter(Boolean);
+function inferRole(username, explicitRole) {
+  const upper = (explicitRole || "").toUpperCase();
+  if (upper === "ADMIN" || upper === "ANALYST" || upper === "VIEWER") return upper;
+  const u = username.toLowerCase();
+  if (u.includes("admin") || u === "adm") return "ADMIN";
+  if (u.includes("analyst") || u === "ana") return "ANALYST";
+  return "VIEWER";
 }
 
 function computeSeverityFromScore(score) {
