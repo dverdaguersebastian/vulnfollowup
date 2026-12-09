@@ -34,6 +34,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 10** | 07/12/2026 | Esqueleto compilable Clientes (`desktop-client/` + `android-app/`) y bloques de Memoria Hito + borrador Inglés (`docs/english/`) | Dani (`danidaroca`) | `#31` (`12.`), `#32` (`13.`) | **COMPLETADO** *(bloque Dani)* | DI, PMDM, Inglés |
 | **Paso 11** | 08/12/2026 | API REST sobre HTTPS/SSL, Seguridad JWT + RBAC, DTOs validados (`@Valid`) y DAO JDBC (`DashboardJdbcDao`) | Diego (`dverdaguersebastian`) | `#10` (`08.`) | **COMPLETADO** | PSP, AD |
 | **Paso 12** | 08/12/2026 | Concurrencia (`ExecutorService` + `ReentrantLock`) y Colección Postman + Entorno HTTPS | Diego (`dverdaguersebastian`) | `#12` (`10.`) | **COMPLETADO** | PSP |
+| **Paso 13** | 09/12/2026 | Alineación final de compatibilidad clientes (`affectedAssets`, JWT puro, `usesCleartextTraffic=false`, proxy HTTPS Vite) y `/api/jobs` en docs | Dani (`danidaroca`) | `#31` (`12.`), `#32` (`13.`) | **COMPLETADO** | DI, PMDM |
 
 ---
 
@@ -383,6 +384,24 @@ Da soporte directo a la rúbrica común del enunciado:
 #### 3. 🎤 Claves para defender este paso en la presentación
 - *«¿Dónde demostráis un problema real de concurrencia y su solución?»* En `ConcurrencyRaceConditionTest`: lanzamos 8 hilos simultáneos con `CountDownLatch`; el contador sin sincronización pierde actualizaciones (`< 16.000`), mientras `ConcurrentMetricsRegistry` con `ReentrantLock` conserva exactamente `16.000` importaciones y `32.000` vulnerabilidades.
 - *«¿Por qué `/api/jobs/import` devuelve `202 Accepted` y no `200 OK`?»* Porque la petición encola la tarea en `ExecutorService` y responde de inmediato sin bloquear al cliente web o móvil mientras consulta el progreso en `GET /api/jobs/{jobId}`.
+
+---
+
+### 🔹 Paso 13: Alineación de Compatibilidad Clientes–Backend (`#10` / `#12` ↔ `#31` / `#32`)
+
+- **Fecha:** 9 de diciembre de 2026  
+- **Responsable:** Dani Daroca (`danidaroca`)  
+- **Issues asociadas:** `#31` (*12. Esqueleto funcional Clientes*) y `#32` (*13. Memoria PDF del Hito*)  
+- **Estado:** ✅ Completado y verificado  
+- **Módulos implicados:** Desarrollo de Interfaces (DI), Programación Multimedia y Dispositivos Móviles (PMDM)  
+
+#### 1. Qué se ha hecho
+1. **Sincronización exacta de DTOs y errores REST (`desktop-client/` y `android-app/`):**
+   - Corregido el mapeo de activos afectados en [`desktop-client/src/api.ts`](./desktop-client/src/api.ts) y añadido en [`ApiClient.kt`](./android-app/app/src/main/java/es/nebrija/vulnfollowup/mobile/ApiClient.kt) para leer `affectedAssets` (`List<String>`) de `VulnerabilitySummaryDto`, además de extraer mensajes homogéneos de `ApiErrorDto` (`message` / `error`).
+   - Retirado el *fallback* temporal HTTP Basic sobre `404` al estar operativo `POST /api/auth/login` con JWT Bearer, y deshabilitado el tráfico en texto plano en Android (`android:usesCleartextTraffic="false"` en [`AndroidManifest.xml`](./android-app/app/src/main/AndroidManifest.xml)), además de sustituir `TabRow` deprecado por `PrimaryTabRow`.
+   - Añadido proxy de desarrollo `/api -> https://localhost:8443` (`secure: false`) en [`vite.config.ts`](./desktop-client/vite.config.ts) para facilitar pruebas locales con certificado SSL autofirmado.
+2. **Actualización documental de endpoints asíncronos (`#12`):**
+   - Incorporados `/api/jobs/import`, `/api/jobs/report` y `/api/jobs/{jobId}` en la matriz de [`docs/ui/MAPEO_PANTALLAS_ENDPOINTS.md`](./docs/ui/MAPEO_PANTALLAS_ENDPOINTS.md) y [`docs/MEMORIA_HITO_BLOQUE_DANI.md`](./docs/MEMORIA_HITO_BLOQUE_DANI.md).
 
 ---
 

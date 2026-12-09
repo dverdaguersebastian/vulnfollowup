@@ -99,10 +99,10 @@ export function App() {
             </p>
 
             <div className="field">
-              <label htmlFor="api-url">URL Backend HTTPS *</label>
+              <label htmlFor="api-url">URL Backend HTTPS (o / para proxy local Vite) *</label>
               <input
                 id="api-url"
-                type="url"
+                type="text"
                 required
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
@@ -170,7 +170,7 @@ export function App() {
       <nav className="sidebar" aria-label="Navegación principal">
         <div style={{ padding: "0.5rem 0.5rem 1rem" }}>
           <strong style={{ fontSize: "1.05rem" }}>VULNFOLLOWUP</strong>
-          <div style={{ color: "#94a3b8", fontSize: "0.8rem" }}>{session.baseUrl}</div>
+          <div style={{ color: "#94a3b8", fontSize: "0.8rem" }}>{session.baseUrl || "Proxy HTTPS (/api)"}</div>
         </div>
 
         <button

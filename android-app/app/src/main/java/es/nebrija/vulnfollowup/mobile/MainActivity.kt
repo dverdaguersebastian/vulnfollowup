@@ -175,6 +175,7 @@ fun LoginScreen(onLoggedIn: (AuthSession) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeListingScreen(session: AuthSession, onLogout: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -225,7 +226,7 @@ fun HomeListingScreen(session: AuthSession, onLogout: () -> Unit) {
             }
         }
 
-        TabRow(selectedTabIndex = selectedTab) {
+        PrimaryTabRow(selectedTabIndex = selectedTab) {
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
@@ -299,7 +300,8 @@ fun HomeListingScreen(session: AuthSession, onLogout: () -> Unit) {
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Text(v.title, fontWeight = FontWeight.SemiBold, color = NavyDark)
-                                Text("Estado: ${v.status}", fontSize = 12.sp, color = Color(0xFF475569))
+                                val assetsTxt = if (v.affectedAssets.isEmpty()) "" else " · ${v.affectedAssets.joinToString(", ")}"
+                                Text("Estado: ${v.status}$assetsTxt", fontSize = 12.sp, color = Color(0xFF475569))
                             }
                         }
                     }

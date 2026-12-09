@@ -46,7 +46,7 @@
 | ID | Pantalla | Caso de Uso | Endpoint(s) REST | Roles RBAC | Tablas BD asociadas |
 | :---: | :--- | :---: | :--- | :--- | :--- |
 | **W1** | Login HTTPS y Selector de Sesión | Auth | `POST /api/auth/login` | `ADMIN`, `ANALYST`, `VIEWER` | `users` |
-| **W2** | Dashboard Resumen y Tabla CVE | CU1 / CU3 / CU5 | `GET /api/dashboard/summary`, `GET /api/vulnerabilities`, `POST /api/vulnerabilities/import` | Lectura todos; importación `ADMIN` / `ANALYST` | `vulnerabilities`, `cvss_assessments`, `assets`, `tic_providers` |
+| **W2** | Dashboard Resumen y Tabla CVE | CU1 / CU3 / CU5 | `GET /api/dashboard/summary`, `GET /api/vulnerabilities`, `POST /api/vulnerabilities/import`, `POST /api/jobs/import`, `POST /api/jobs/report`, `GET /api/jobs/{jobId}` | Lectura todos; importación y jobs `ADMIN` / `ANALYST` | `vulnerabilities`, `cvss_assessments`, `assets`, `tic_providers`, `audit_logs` |
 | **W3** | Detalle CVE, CVSS y Remediación | CU3 / CU4 / CU5 | `GET /api/vulnerabilities/{id}`, `POST /api/vulnerabilities/{id}/assessment`, `PATCH /api/vulnerabilities/{id}/status` | `ADMIN`, `ANALYST` (edición); `VIEWER` solo lectura | `vulnerabilities`, `cvss_assessments`, `remediation_comments`, `audit_logs` |
 | **W4** | Proveedores TIC y Activos (SGE/DORA) | CU2 / SGE | `GET /api/providers`, `POST/PUT /api/providers`, `GET /api/providers/{id}/report`, `GET/POST/PUT /api/assets` | `POST/PUT /providers` solo `ADMIN`; consulta todos | `tic_providers`, `assets`, `vulnerabilities` |
 

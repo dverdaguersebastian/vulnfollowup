@@ -2,22 +2,31 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 function normalizeBaseUrl(raw) {
-  return raw.trim().replace(/\/+$/, "");
+  const trimmed = raw.trim();
+  if (trimmed === "/" || trimmed === "") return "";
+  return trimmed.replace(/\/+$/, "");
 }
 
-function inferRole(username, explicitRole) {
-  const upper = (explicitRole || "").toUpperCase();
-  if (upper === "ADMIN" || upper === "ANALYST" || upper === "VIEWER") return upper;
-  const u = username.toLowerCase();
-  if (u.includes("admin") || u === "adm") return "ADMIN";
-  if (u.includes("analyst") || u === "ana") return "ANALYST";
-  return "VIEWER";
+function mapAffectedAssets(item) {
+  const rawAssets = Array.isArray(item.affectedAssets)
+    ? item.affectedAssets
+    : Array.isArray(item.assets)
+      ? item.assets
+      : [];
+  return rawAssets
+    .map((a) => (typeof a === "string" ? a : String(a?.name ?? "")))
+    .filter(Boolean);
 }
 
-test("normalizeBaseUrl strips trailing slashes and inferRole detects 3 RBAC roles", () => {
+test("normalizeBaseUrl and VulnerabilitySummaryDto affectedAssets mapping match backend #10", () => {
   assert.equal(normalizeBaseUrl("https://localhost:8443///"), "https://localhost:8443");
-  assert.equal(inferRole("admin_demo"), "ADMIN");
-  assert.equal(inferRole("analyst_demo"), "ANALYST");
-  assert.equal(inferRole("viewer_demo"), "VIEWER");
-  assert.equal(inferRole("custom", "ADMIN"), "ADMIN");
+  assert.equal(normalizeBaseUrl("/"), "");
+  assert.deepEqual(
+    mapAffectedAssets({
+      id: 1,
+      cveId: "CVE-2024-3094",
+      affectedAssets: ["API de pagos", "Servidor de Aplicaciones Core"]
+    }),
+    ["API de pagos", "Servidor de Aplicaciones Core"]
+  );
 });

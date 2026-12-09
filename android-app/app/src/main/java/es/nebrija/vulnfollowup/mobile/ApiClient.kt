@@ -8,7 +8,6 @@ import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
-import java.util.Base64
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
@@ -27,7 +26,8 @@ data class VulnItem(
     val title: String,
     val status: String,
     val severity: String,
-    val baseScore: Double?
+    val baseScore: Double?,
+    val affectedAssets: List<String> = emptyList()
 )
 
 data class ProviderItem(
@@ -54,10 +54,16 @@ object ApiClient {
         }
     }
 
-    fun basicHeader(username: String, password: String): String {
-        val token = Base64.getEncoder()
-            .encodeToString("$username:$password".toByteArray(StandardCharsets.UTF_8))
-        return "Basic $token"
+    fun extractServerError(body: String, fallback: String): String {
+        val trimmed = body.trim()
+        if (trimmed.startsWith("{")) {
+            runCatching {
+                val json = JSONObject(trimmed)
+                val msg = json.optString("message").ifBlank { json.optString("error") }
+                if (msg.isNotBlank()) return msg
+            }
+        }
+        return fallback
     }
 
     fun login(rawBaseUrl: String, username: String, password: String, hintRole: String? = null): AuthSession {
@@ -75,35 +81,19 @@ object ApiClient {
         if (code in 200..299) {
             val json = JSONObject(body.ifBlank { "{}" })
             val jwt = json.optString("token").ifBlank { json.optString("accessToken") }
+            require(jwt.isNotBlank()) { "El servidor no devolvió un token JWT válido." }
+            val tokenType = json.optString("tokenType", "Bearer").ifBlank { "Bearer" }
             val role = inferRole(username, json.optString("role").ifBlank { hintRole })
-            val header = if (jwt.isNotBlank()) "Bearer $jwt" else basicHeader(username.trim(), password)
-            return AuthSession(baseUrl, json.optString("username", username.trim()), role, header)
-        }
-        if (code == 401 || code == 403) {
-            throw IllegalStateException("Credenciales rechazadas por el servidor (HTTP $code).")
+            return AuthSession(baseUrl, json.optString("username", username.trim()), role, "$tokenType $jwt")
         }
 
-        // shortcut: HTTP Basic fallback against /api/providers until #10 exposes POST /api/auth/login
-        if (code == 404 || code == 405) {
-            val basic = basicHeader(username.trim(), password)
-            val (probeCode, _) = executeRequest("$baseUrl/api/providers", "GET", basic, null)
-            if (probeCode in 200..299) {
-                return AuthSession(baseUrl, username.trim(), hintRole ?: inferRole(username), basic)
-            }
-            if (probeCode == 401 || probeCode == 403) {
-                throw IllegalStateException("Usuario o contraseña incorrectos (HTTP $probeCode).")
-            }
-        }
-        throw IllegalStateException("No se pudo iniciar sesión (HTTP $code).")
+        throw IllegalStateException(extractServerError(body, "No se pudo iniciar sesión (HTTP $code)."))
     }
 
     fun fetchVulnerabilities(session: AuthSession): List<VulnItem> {
         val (code, body) = executeRequest("${session.baseUrl}/api/vulnerabilities", "GET", session.authHeader, null)
-        if (code == 404) {
-            throw IllegalStateException("GET /api/vulnerabilities aún pendiente en backend (tarea #10).")
-        }
         if (code !in 200..299) {
-            throw IllegalStateException("Error al obtener vulnerabilidades (HTTP $code).")
+            throw IllegalStateException(extractServerError(body, "Error al obtener vulnerabilidades (HTTP $code)."))
         }
         return parseVulnerabilitiesJson(body)
     }
@@ -111,7 +101,7 @@ object ApiClient {
     fun fetchProviders(session: AuthSession): List<ProviderItem> {
         val (code, body) = executeRequest("${session.baseUrl}/api/providers", "GET", session.authHeader, null)
         if (code !in 200..299) {
-            throw IllegalStateException("Error al obtener proveedores TIC (HTTP $code).")
+            throw IllegalStateException(extractServerError(body, "Error al obtener proveedores TIC (HTTP $code)."))
         }
         return parseProvidersJson(body)
     }
@@ -128,6 +118,14 @@ object ApiClient {
         for (i in 0 until array.length()) {
             val obj = array.getJSONObject(i)
             val score = if (obj.has("baseScore") && !obj.isNull("baseScore")) obj.getDouble("baseScore") else null
+            val assetsArr = obj.optJSONArray("affectedAssets")
+            val assetNames = mutableListOf<String>()
+            if (assetsArr != null) {
+                for (j in 0 until assetsArr.length()) {
+                    val name = assetsArr.optString(j)
+                    if (name.isNotBlank()) assetNames.add(name)
+                }
+            }
             items.add(
                 VulnItem(
                     id = obj.optLong("id", (i + 1).toLong()),
@@ -135,7 +133,8 @@ object ApiClient {
                     title = obj.optString("title", ""),
                     status = obj.optString("status", "ABIERTA"),
                     severity = obj.optString("severity", "MEDIA"),
-                    baseScore = score
+                    baseScore = score,
+                    affectedAssets = assetNames
                 )
             )
         }
@@ -178,7 +177,7 @@ object ApiClient {
             if (authHeader != null) setRequestProperty("Authorization", authHeader)
         }
         // shortcut: trust local emulator self-signed SSL cert in debug builds only, use CA-pinned cert in production
-        if (BuildConfig.DEBUG && conn is HttpsURLConnection && (url.host == "10.0.2.2" || url.host == "localhost")) {
+        if (BuildConfig.DEBUG && conn is HttpsURLConnection && (url.host == "10.0.2.2" || url.host == "localhost" || url.host == "127.0.0.1")) {
             configureLocalDevTls(conn)
         }
         try {
@@ -207,7 +206,7 @@ object ApiClient {
         val ctx = SSLContext.getInstance("TLS").apply { init(null, trustAll, SecureRandom()) }
         conn.sslSocketFactory = ctx.socketFactory
         conn.hostnameVerifier = javax.net.ssl.HostnameVerifier { host, _ ->
-            host == "10.0.2.2" || host == "localhost"
+            host == "10.0.2.2" || host == "localhost" || host == "127.0.0.1"
         }
     }
 }
