@@ -1,615 +1,512 @@
-# 📖 Guía Masticada y Explicación Archivo por Archivo - VulnFollowUp (Backend)
+# 📖 Guía Masticada y Explicación Archivo por Archivo - VulnFollowUp (Proyecto Completo — Backend, Base de Datos, Web SPA, Android y Documentación)
 
 > **Proyecto Intermodular · 2.º DAM (Curso 2026-2027)**  
 > **Centro:** Instituto Nebrija de Formación Profesional  
-> **Objetivo de este documento:** Explicar en un lenguaje sencillo, claro y sin tecnicismos innecesarios qué hace exactamente cada uno de los archivos creados en el backend, por qué existen y cómo se comunican entre sí. Ideal para repasar, estudiar y defender el proyecto.
+> **Objetivo de este documento:** Explicar en un lenguaje sencillo y claro qué hace cada archivo del repositorio completo (**backend, base de datos, cliente web SPA, aplicación Android y documentación transversal**), cómo se comunican entre sí y **por qué se eligió cada archivo, tecnología y decisión de diseño frente a otras alternativas** (ideal para estudiar y defender los Bloques A, B y C).
 
 ---
 
 ## 💡 1. La analogía del Restaurante (¿Cómo funciona todo junto?)
 
-Para no perderte entre tantas carpetas y nombres técnicos, imagina que nuestro backend es un **restaurante de alta cocina**:
+Para no perderte entre tantas carpetas y nombres técnicos, imagina que **VulnFollowUp** es un **restaurante de alta cocina con servicio de sala, reparto móvil y carpeta de inspecciones sanitarias**:
 
-1. **La Base de Datos (MySQL):** Es la despensa y el almacén donde se guardan físicamente todos los datos.
+1. **La Base de Datos (`database/` + MySQL 8.4):** Es la despensa y el almacén donde se guardan físicamente todos los datos normalizados.
 2. **Las Entidades (`model/entity`):** Son los ingredientes clasificados (carne, verdura, salsa). En código, representan las filas de las tablas.
-3. **Los Enums (`model/enums`):** Son las etiquetas fijas (ej. "fresco", "congelado", "caducado"). Evitan que alguien invente una etiqueta no permitida.
+3. **Los Enums (`model/enums`):** Son las etiquetas fijas (ej. `"ACTIVO"`, `"CRITICA"`, `"ABIERTA"`). Evitan que alguien invente una etiqueta no permitida.
 4. **Los Repositorios (`repository`):** Son los mozos de almacén. Son los únicos que tienen las llaves de la despensa. Si la cocina necesita algo, se lo pide a ellos con frases como *"dame las vulnerabilidades abiertas"* o *"cuenta cuántas hay por estado"*.
-5. **El Filtro y la Especificación (`specification`):** Es la hoja de pedido personalizada. Si un cliente pide *"platos picantes, sin gluten y que cuesten menos de 10 €"*, este componente se asegura de traducir esa petición a un lenguaje exacto y seguro para que el mozo de almacén no traiga nada que no corresponda ni sufra robos (*inyección SQL*).
-6. **El Servicio (`service`):** Es el Chef principal. Recibe la comanda, comprueba que se cumplan las reglas (ej. no se puede cerrar una vulnerabilidad sin dejar un comentario justificativo) y le pide a los mozos de almacén los datos necesarios para cocinar la respuesta.
+5. **El Filtro y la Especificación (`specification`):** Es la hoja de pedido personalizada. Si un cliente pide *"vulnerabilidades críticas de la API de pagos entre 8 y 10"*, este componente traduce la petición a SQL parametrizado y seguro contra *inyección SQL*.
+6. **El Servicio (`service`):** Es el Chef principal. Recibe la comanda, comprueba que se cumplan las reglas (ej. no cambiar de estado sin dejar evidencia o validar la coherencia CVSS) y coordina las transacciones.
+7. **La API REST y Seguridad (`web/` + `security/`):** Son el camarero y el control de puerta. Cifran el trayecto (**HTTPS/TLS**), verifican la tarjeta VIP (**JWT**) y el rol (**RBAC**) antes de pasar la comanda a cocina.
+8. **Los Clientes de Sala (`desktop-client/` Web SPA y `android-app/` Android):** Son las mesas del restaurante y la app móvil de seguimiento. Nunca entran en la cocina ni tocan la base de datos: piden todo en JSON al mismo servicio HTTP/REST.
+9. **La Carpeta de Auditoría y Negocio (`docs/`):** Es el archivador oficial exigido por **DORA**, Sostenibilidad, Digitalización, IPE II e Inglés (diagramas ER/BPMN, presupuestos, memorias, guiones y capturas).
 
 ---
 
-## 🗺️ 2. Mapa Visual de los Archivos Creados
+## 🗺️ 2. Mapa Visual Completo del Repositorio
 
 ```text
-backend/
-├── mvnw / mvnw.cmd                                       # 0. Maven Wrapper para ejecutar sin instalar Maven
-├── pom.xml                                               # 1. Lista de la compra del proyecto (dependencias)
-└── src/
-    ├── main/
-    │   ├── resources/
-    │   │   └── application.properties                    # 2. Configuración externalizada y conexión a MySQL
-    │   └── java/es/nebrija/vulnfollowup/
-    │       ├── VulnFollowUpApplication.java              # 3. El botón de encendido del backend
-    │       │
-    │       ├── model/enums/                              # 4. Las etiquetas y valores cerrados
-    │       │   ├── Role.java                             # Permisos: ADMIN, ANALYST, VIEWER
-    │       │   ├── Criticality.java                      # Criticidad proveedor DORA: BAJA, MEDIA, ALTA, CRITICA
-    │       │   ├── Environment.java                      # Dónde corre el activo: PRODUCCION, PREPRODUCCION, etc.
-    │       │   ├── AssetStatus.java                      # Estado activo: ACTIVO, INACTIVO, MANTENIMIENTO
-    │       │   ├── VulnerabilityStatus.java              # Fases del fallo: ABIERTA, PENDIENTE, RESUELTA, CERRADA
-    │       │   ├── CvssVersion.java                      # Versiones estándar: 3.1 o 4.0
-    │       │   └── Severity.java                         # Gravedad CVSS: NINGUNA, BAJA, MEDIA, ALTA, CRITICA
-    │       │
-    │       ├── model/converter/                          # 4b. Conversores automáticos JPA
-    │       │   └── CvssVersionConverter.java             # Traduce CvssVersion (V3_1/V4_0) <-> '3.1'/'4.0' en BD
-    │       │
-    │       ├── model/entity/                             # 5. Los moldes de las tablas de la BD
-    │       │   ├── User.java                             # Tabla 'users'
-    │       │   ├── TicProvider.java                      # Tabla 'tic_providers'
-    │       │   ├── Asset.java                            # Tabla 'assets' (name único)
-    │       │   ├── Vulnerability.java                    # Tabla 'vulnerabilities' (El rey del sistema)
-    │       │   ├── CvssAssessment.java                   # Tabla 'cvss_assessments' (con isCurrent y CvssVersion)
-    │       │   ├── RemediationComment.java               # Tabla 'remediation_comments' (estados con Enum)
-    │       │   └── AuditLog.java                         # Tabla 'audit_logs'
-    │       │
-    │       ├── repository/                               # 6. Quienes hablan con la base de datos
-    │       │   ├── UserRepository.java
-    │       │   ├── TicProviderRepository.java
-    │       │   ├── AssetRepository.java
-    │       │   ├── CvssAssessmentRepository.java
-    │       │   ├── RemediationCommentRepository.java
-    │       │   ├── AuditLogRepository.java
-    │       │   ├── VulnerabilityRepository.java          # Repositorio principal (Specification + agregaciones)
-    │       │   ├── specification/
-    │       │   │   ├── VulnerabilityFilter.java          # La caja donde metes los filtros opcionales
-    │       │   │   └── VulnerabilitySpecification.java   # El traductor de filtros a consultas SQL seguras
-    │       │   └── jdbc/
-    │       │       └── DashboardJdbcDao.java             # DAO JDBC puro (JdbcTemplate) para métricas
-    │       │
-    │       ├── security/                                 # 6b. Seguridad HTTPS / JWT / RBAC (PSP)
-    │       │   ├── CustomUserDetailsService.java         # Adapta User de BD a Spring Security
-    │       │   ├── JwtService.java                       # Firma y valida tokens JWT HMAC-SHA256
-    │       │   ├── JwtAuthenticationFilter.java          # Lee Authorization: Bearer y autentica la petición
-    │       │   └── SecurityConfig.java                   # Cadena de filtros, CORS y matriz RBAC
-    │       │
-    │       ├── concurrency/                              # 6c. Concurrencia PSP (ExecutorService + ReentrantLock)
-    │       │   ├── ConcurrencyConfig.java                # Pool fijo ExecutorService (vulnfollowup-worker-N)
-    │       │   ├── ConcurrentMetricsRegistry.java        # Recurso compartido protegido por ReentrantLock
-    │       │   ├── ConcurrentMetricsDto.java             # Instantánea de métricas sincronizadas
-    │       │   ├── AsyncTaskService.java                 # Ejecución en segundo plano y seguimiento por jobId
-    │       │   ├── AsyncJobStatus.java                   # Estados: PENDING, RUNNING, COMPLETED, FAILED
-    │       │   └── AsyncJobDto.java                      # DTO de estado de tarea asíncrona
-    │       │
-    │       ├── service/                                  # 7. La lógica y reglas de negocio
-    │       │   ├── AuditLogService.java                  # Registro centralizado de trazabilidad (audit_logs)
-    │       │   ├── AssetService.java                     # Lógica CRUD y DTOs de activos tecnológicos
-    │       │   ├── VulnerabilityService.java             # Contrato de lo que el sistema sabe hacer
-    │       │   ├── impl/VulnerabilityServiceImpl.java    # El que ejecuta las reglas y coordina todo
-    │       │   ├── validation/CvssValidator.java         # Validador estricto CVSS v3.1 / v4.0
-    │       │   └── importer/                             # Importador JSON transaccional (CU1 / #9)
-    │       │       ├── VulnerabilityImportService.java   # Carga atómica @Transactional con rollback completo
-    │       │       ├── DatasetImportException.java       # Excepción unchecked con lista de errores detallada
-    │       │       └── dto/
-    │       │           ├── VulnerabilityImportDto.java   # Molde JSON de vulnerabilidad
-    │       │           ├── CvssImportDto.java            # Molde JSON del bloque cvss
-    │       │           └── ImportReport.java             # Resumen de importación (importados/omitidos)
-    │       │
-    │       └── web/                                      # 8. Capa REST (Controladores, DTOs y Errores)
-    │           ├── advice/GlobalExceptionHandler.java    # Traduce excepciones a JSON 400/401/403/404/409
-    │           ├── controller/
-    │           │   ├── AuthController.java               # POST /api/auth/login
-    │           │   ├── AssetController.java              # GET/POST/PUT /api/assets
-    │           │   ├── TicProviderController.java        # GET/POST/PUT /api/providers y reporte DORA
-    │           │   ├── VulnerabilityController.java      # CRUD, filtros, estado, assessment e import
-    │           │   ├── AsyncJobController.java           # POST/GET /api/jobs y /api/jobs/metrics
-    │           │   └── DashboardController.java          # GET /api/dashboard/summary
-    │           └── dto/                                  # Records @Valid de entrada y salida HTTP
-    │
-    ├── tests/                                            # 8b. Colección y entorno Postman (HTTPS 8443)
-    │   ├── VulnFollowUp.postman_collection.json          # Suite de pruebas automatizadas (6 bloques)
-    │   └── VulnFollowUp.local.postman_environment.json   # Variables locales y credenciales demo
-    │
-    └── test/                                             # 9. Las pruebas para demostrar que no falla
-        ├── resources/application-test.properties         # Configuración de base de datos volátil H2 (sin SSL)
-        └── java/es/nebrija/vulnfollowup/
-            ├── concurrency/ConcurrencyRaceConditionTest.java # Demo lost updates vs ReentrantLock
-            ├── controller/TicProviderControllerTest.java # Pruebas MockMvc de proveedores TIC y DORA
-            ├── data/InitialDatasetsIntegrityTest.java    # Valida los 4 JSON de ../data/, BCrypt y CVSS
-            ├── database/SchemaValidationTest.java        # Valida schema.sql frente a JPA con ddl-auto=validate
-            ├── repository/VulnerabilityRepositoryTest.java # Batería de 10 pruebas Criteria/JPQL en H2
-            ├── repository/jdbc/DashboardJdbcDaoTest.java # Pruebas SQL nativas del DAO JDBC
-            ├── service/TicProviderServiceTest.java       # Pruebas unitarias de regla DORA EN_RIESGO
-            ├── service/VulnerabilityServiceTest.java     # Pruebas unitarias Mockito de VulnerabilityServiceImpl
-            ├── service/importer/VulnerabilityImportServiceTest.java # Pruebas de importación real + rollback
-            ├── web/ApiSecurityAndEndpointsIntegrationTest.java # Suite MockMvc de JWT, RBAC y endpoints REST
-            └── web/AsyncJobsIntegrationTest.java         # Pruebas de ExecutorService, rollback asíncrono y Postman JSON
+vulnfollowup/
+├── .env.example                                          # Plantilla de variables de entorno (sin secretos reales)
+├── .gitignore                                            # Exclusiones: target/, node_modules/, .env, *.p12, dist/
+├── BITACORA.md                                           # Diario cronológico de hitos, decisiones y correcciones
+├── EXPLICACION_ARCHIVOS.md                               # Esta guía completa archivo por archivo y decisiones
+├── README.md                                             # Documentación técnica principal en inglés (Ampliación de Inglés)
+│
+├── database/                                             # Persistencia SQL y diseño relacional (AD + SGE)
+│   ├── schema.sql                                        # DDL MySQL 8 tablas, FKs, CHECKs, índices + SET NAMES utf8mb4
+│   ├── data.sql                                          # DML idempotente (INSERT IGNORE): 3 usuarios, 3 proveedores, 5 activos
+│   ├── DIAGRAMA_ER.md                                    # Modelo Entidad-Relación en Mermaid + diccionario de tablas
+│   └── Diagrama_ER.png                                   # Exportación gráfica del diagrama ER para memoria y defensa
+│
+├── data/                                                 # Datasets iniciales JSON validados automáticamente (CU1)
+│   ├── providers.json                                    # 3 proveedores TIC de prueba (DORA)
+│   ├── actives.json                                      # 5 activos tecnológicos vinculados a proveedores
+│   ├── users.json                                        # 3 cuentas demo con hashes BCrypt (ADMIN, ANALYST, VIEWER)
+│   └── vulnerabilities.json                              # 20 vulnerabilidades (CVE + VFU) con CVSS v3.1/v4.0 y activos
+│
+├── backend/                                              # API REST, Persistencia, Seguridad y Concurrencia (Java 21 / Spring Boot 3.3.4)
+│   ├── mvnw / mvnw.cmd                                   # Maven Wrapper para compilar/testear sin instalar Maven global
+│   ├── pom.xml                                           # Dependencias (Web, Security, JPA, Validation, JJWT, MySQL, H2)
+│   ├── tests/
+│   │   ├── VulnFollowUp.postman_collection.json          # Colección Postman automatizada (6 bloques) contra HTTPS 8443
+│   │   └── VulnFollowUp.local.postman_environment.json   # Variables locales y credenciales demo para Postman
+│   └── src/
+│       ├── main/
+│       │   ├── resources/application.properties          # Puerto 8443, SSL PKCS12, JWT, CORS, DataSource MySQL y rutas JSON
+│       │   └── java/es/nebrija/vulnfollowup/
+│       │       ├── VulnFollowUpApplication.java          # Punto de entrada @SpringBootApplication
+│       │       ├── model/enums/                          # Role, Criticality, Environment, AssetStatus, VulnerabilityStatus, CvssVersion, Severity
+│       │       ├── model/converter/CvssVersionConverter.java # Conversor JPA CvssVersion <-> '3.1'/'4.0'
+│       │       ├── model/entity/                         # User, TicProvider, Asset, Vulnerability, CvssAssessment, RemediationComment, AuditLog
+│       │       ├── repository/                           # 7 JpaRepository + specification/ (Filter & Specification) + jdbc/DashboardJdbcDao.java
+│       │       ├── security/                             # CustomUserDetailsService, JwtService, JwtAuthenticationFilter, SecurityConfig
+│       │       ├── concurrency/                          # ConcurrencyConfig, ConcurrentMetricsRegistry (ReentrantLock), AsyncTaskService, DTOs
+│       │       ├── service/                              # AuditLogService, AssetService, VulnerabilityService(+Impl), TicProviderService(+Impl), validation/CvssValidator, importer/
+│       │       ├── controller/TicProviderController.java # Endpoints /api/providers y /api/providers/{id}/report
+│       │       ├── dto/provider/                         # DTOs de entrada, salida y reporte DORA de proveedores TIC
+│       │       └── web/                                  # advice/GlobalExceptionHandler, controller/ (Auth, Asset, Vulnerability, AsyncJob, Dashboard) y dto/
+│       └── test/
+│           ├── resources/application-test.properties     # Perfil H2 en memoria (MODE=MySQL, SSL desactivado en MockMvc)
+│           └── java/es/nebrija/vulnfollowup/             # 11 clases de test (unitarios, @DataJpaTest, MockMvc, concurrencia, datasets)
+│
+├── desktop-client/                                       # Cliente Web / Escritorio SPA (React 19 + TypeScript + Vite 6 - DI)
+│   ├── index.html                                        # Documento HTML raíz (#root) en UTF-8
+│   ├── package.json                                      # Scripts dev/build/preview/test y dependencias mínimas (React + Vite + TS)
+│   ├── package-lock.json                                 # Árbol exacto de versiones para builds reproducibles
+│   ├── tsconfig.json                                     # TypeScript en modo estricto (noEmit, ES2022, react-jsx)
+│   ├── vite.config.ts                                    # Servidor dev puerto 5173 + proxy inverso /api -> https://localhost:8443
+│   └── src/
+│       ├── main.tsx                                      # Montaje de React.StrictMode + estilos globales
+│       ├── types.ts                                      # Contratos TypeScript alineados con los DTOs Java del backend
+│       ├── i18n.ts                                       # Diccionario bilingüe ES/EN y lecturas de severidad (Tabla 2 PDF)
+│       ├── utils/cvss.ts                                 # Umbrales CVSS, coherencia versión-vector-nota y exportación CSV/HTML/JSON
+│       ├── api.ts                                        # Cliente REST tipado (JWT, filtros, CU2-CU5, SGE, async jobs, proxy /)
+│       ├── api.test.mjs                                  # Tests nativos node:test (URL/proxy, RBAC, mapeo activos y reglas CVSS)
+│       ├── styles.css                                    # Diseño accesible WCAG 2.1 AA (contraste, foco, tablas, modales, gráficos)
+│       ├── App.tsx                                       # Shell de login + sidebar 4 pestañas + selector ES/EN + estado global
+│       └── components/
+│           ├── SeverityBadge.tsx                         # Insignia CVSS WCAG (color + ▲/◆/●/✓ + lectura sencilla) y StatusPill
+│           ├── DashboardView.tsx                         # KPIs, gráficos SVG clicables por severidad/estado, exportaciones y job asíncrono
+│           ├── VulnerabilitiesView.tsx                   # Tabla completa, filtros combinados, ordenación, alta CU3 e import JSON
+│           ├── VulnerabilityDetailModal.tsx              # Detalle CVE + vector CVSS + activos + evidencias CU4 + nueva valoración
+│           ├── VulnerabilityFormModal.tsx                # Formulario CU3 con indicador de coherencia CVSS en tiempo real
+│           ├── AssetsView.tsx                            # Gestión CU2 de activos (filtros entorno/estado, alta, edición, activar/desactivar)
+│           └── ProvidersView.tsx                         # Tabla SGE DORA, modal de informe por proveedor y CRUD solo ADMIN
+│
+├── android-app/                                          # Aplicación móvil nativa (Kotlin + Jetpack Compose - PMDM)
+│   ├── gradlew / gradlew.bat                             # Gradle Wrapper reproducible
+│   ├── build.gradle.kts / settings.gradle.kts / gradle.properties
+│   └── app/
+│       ├── build.gradle.kts                              # Config Android (minSdk 26, targetSdk 36, Compose Material 3, JUnit)
+│       └── src/
+│           ├── main/AndroidManifest.xml                  # Permiso INTERNET y usesCleartextTraffic="false" (HTTPS obligatorio)
+│           ├── main/res/values/strings.xml               # Nombre y recursos de texto Android
+│           ├── main/java/es/nebrija/vulnfollowup/mobile/
+│           │   ├── ApiClient.kt                          # Cliente HTTPS nativo (HttpsURLConnection + JWT + JSONObject/JSONArray)
+│           │   └── MainActivity.kt                       # Pantallas Compose: Login HTTPS, Vulnerabilidades y Proveedores DORA
+│           └── test/java/es/nebrija/vulnfollowup/mobile/ApiClientTest.kt # Tests unitarios de parseo y roles en Kotlin
+│
+└── docs/                                                 # Documentación técnica y entregables de módulos transversales
+    ├── MEMORIA_HITO_BLOQUE_DANI.md                       # Memoria técnica del bloque de UI/SGE/IPE
+    ├── VulnFollowUp - Memoria Tecnica Hito Seguimiento (60-70%).pdf # Documento único PDF del hito
+    ├── api/.gitkeep                                      # Espacio reservado para especificación OpenAPI/HTTP adicional
+    ├── ui/                                               # Guía WCAG 2.1 AA, wireframes M1-M5, W1-W4 y MAPEO_PANTALLAS_ENDPOINTS.md
+    ├── sge/                                              # GESTION_PROVEEDORES_TIC_BPMN.md, proceso_proveedores_tic.bpmn y .svg
+    ├── english/                                          # TECHNICAL_GLOSSARY_AND_EXECUTIVE_SUMMARY.md
+    ├── ipe/                                              # Presupuesto (.xlsx), Viabilidad/Actas (.md) y Plan de Negocio/DAFO (.pdf)
+    ├── digitalizacion/                                   # BORRADOR_DIGITALIZACION_DORA.md
+    └── sostenibilidad/                                   # BORRADOR_SOSTENIBILIDAD_ODS.md, GUION_EXPOSICION_ORAL_SOSTENIBILIDAD.md y Memorias PDF
 ```
 
 ---
 
-## 📂 3. Explicación Masticada de Todos y Cada Uno de los Archivos
+## 📂 3. Explicación Masticada de Todos y Cada Uno de los Archivos (y Por Qué Se Usó Cada Uno)
 
-### 📦 3.1. Archivos de Configuración, Wrapper y Arranque
+### 📦 3.1. Archivos de Configuración, Wrapper y Arranque (`backend/` y raíz)
 
 #### 📄 [`mvnw.cmd`](./backend/mvnw.cmd) y [`mvnw`](./backend/mvnw)
-- **¿Qué son?:** El **Maven Wrapper** oficial del proyecto.
-- **¿Para qué sirven?:** Permiten que cualquier miembro del equipo o el tribunal ejecute `.\mvnw.cmd test` (Windows) o `./mvnw test` (Linux/macOS) sin tener Maven previamente instalado en su ordenador. Garantiza la reproducibilidad inmediata que evalúa el Bloque B.
+- **Qué son:** El **Maven Wrapper** oficial del proyecto.
+- **Para qué sirven:** Permiten que cualquier miembro del equipo o el tribunal ejecute `.\mvnw.cmd test` o `.\mvnw.cmd spring-boot:run` (Windows) o `./mvnw test` (Linux/macOS) sin tener Maven instalado en su equipo.
+- **Por qué este archivo y no Maven global:** Exigir Maven preinstalado provoca errores de versión entre equipos. El wrapper fija la versión exacta de Maven y garantiza la reproducibilidad inmediata que evalúa el Bloque B.
 
 #### 📄 [`pom.xml`](./backend/pom.xml)
-- **¿Qué es?:** El archivo de configuración de Maven (la herramienta que construye y compila el proyecto Java).
-- **¿Para qué sirve?:** Contiene la lista de librerías externas necesarias para el backend: Spring Boot `3.3.4` (motor general), Spring Data JPA y Hibernate (ORM), Bean Validation, Jackson JSON (`spring-boot-starter-json`), `spring-security-crypto` (`BCryptPasswordEncoder`), el conector oficial de MySQL y la base de datos en memoria H2 para pruebas.
-- **En lenguaje sencillo:** Es la *lista de la compra*. Le dice a Java qué librerías descargar para compilar y probar el código.
+- **Qué es:** El descriptor de proyecto y dependencias de Maven.
+- **Para qué sirve:** Declara Java 21, Spring Boot `3.3.4` (`spring-boot-starter-parent`) y las librerías del backend: Spring Web, Spring Security, JJWT `0.12.6`, Spring Data JPA + Hibernate, Bean Validation, Jackson JSON, `mysql-connector-j` (`runtime`) y H2 (`test`).
+- **Por qué Maven y no Gradle en backend (y Gradle en Android):** En Android Gradle Kotlin DSL es el estándar oficial de Google; en el backend Java/Spring Boot, Maven ofrece un `pom.xml` declarativo más simple, estándar en entorno docente y con gestión automática de versiones mediante `<parent>`.
 
-#### 📄 [`.env.example`](./.env.example) y [`database/data.sql`](./database/data.sql)
-- **`.env.example`:** Plantilla sin secretos reales que documenta qué variables de entorno necesita el backend (`SERVER_PORT`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, rutas a los JSON) y las contraseñas de demostración (`Admin1234!`, `Analyst1234!`, `Viewer1234!`).
-- **`database/data.sql`:** Script DML idempotente (`INSERT IGNORE`) alineado con `schema.sql` que precarga los 3 usuarios con hashes BCrypt reales, 3 proveedores TIC y 5 activos.
+#### 📄 [`.env.example`](./.env.example) y [`.gitignore`](./.gitignore)
+- **`.env.example`:** Plantilla sin secretos reales que documenta las variables de entorno (`SERVER_PORT`, `SSL_ENABLED`, `SSL_KEYSTORE_PATH`, `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, rutas `VFU_*_PATH`) y las credenciales académicas de demo (`Admin1234!`, `Analyst1234!`, `Viewer1234!`).
+- **`.gitignore`:** Evita subir compilados (`target/`, `dist/`, `dist-entrega/`, `*.zip`), dependencias (`node_modules/`), claves privadas (`*.p12`, `*.key`) ni `.env` locales.
+- **Por qué esta decisión:** El apartado 10 del enunciado prohíbe incluir secretos o claves privadas en el repositorio.
 
 #### 📄 [`backend/src/main/resources/application.properties`](./backend/src/main/resources/application.properties)
-- **¿Qué es?:** El cuaderno de ajustes del servidor.
-- **¿Para qué sirve?:** Configura el puerto HTTP (`8080`), la conexión externalizada a MySQL mediante variables de entorno (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, evitando guardar contraseñas reales en el repositorio), las rutas a los JSON iniciales (`../data/*.json`), el pool HikariCP y la autodetección de dialecto de Hibernate 6 (sin forzar `MySQLDialect` para no romper H2 en pruebas).
+- **Qué es:** El archivo de ajustes principales del servidor Spring Boot.
+- **Para qué sirve:** Configura HTTPS en el puerto **`8443`** (`server.ssl.enabled=true` con almacén `PKCS12` en `./certs/vulnfollowup-keystore.p12`), los parámetros JWT y orígenes CORS (`http://localhost:5173`, `https://localhost:5173`, `http://localhost:3000`), la conexión externalizada a **MySQL** (`jdbc:mysql://localhost:3306/vulnfollowup_db`), el pool **HikariCP**, `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.open-in-view=false` y las rutas a los JSON iniciales (`../data/*.json`).
+- **Por qué esta decisión y no otra:**
+  - Usar `${VAR:default}` externaliza credenciales en producción sin impedir arrancar en local.
+  - Desactivar `open-in-view` evita consultas ocultas (*N+1*) fuera de transacción.
+  - Dejar `ddl-auto=validate` (en lugar de `update` o `create`) garantiza que Hibernate valida las entidades frente a [`schema.sql`](./database/schema.sql) sin alterar el esquema en silencio.
+  - No fijar `MySQLDialect` manualmente permite que Hibernate 6 autodetecte el dialecto tanto en MySQL 8.4 como en H2 durante los tests.
 
 #### 📄 [`VulnFollowUpApplication.java`](./backend/src/main/java/es/nebrija/vulnfollowup/VulnFollowUpApplication.java)
-- **¿Qué es?:** La clase Java que contiene el método `public static void main(String[] args)`.
-- **¿Para qué sirve?:** Es el interruptor general. Cuando ejecutas esta clase, Spring Boot se despierta, lee `application.properties`, se conecta a MySQL, escanea todas las entidades y repositorios y deja el backend listo.
+- **Qué es:** La clase con el método `public static void main(String[] args)` anotada con `@SpringBootApplication`.
+- **Para qué sirve:** Arranca el contenedor Tomcat embebido con TLS, inicializa Spring Security, los pools de hilos, HikariCP y todos los beans del backend.
 
 ---
 
-### 🏷️ 3.2. Enums (`model/enums/`): El vocabulario cerrado del sistema
+### 🏷️ 3.2. Enums y Conversores (`model/enums/` y `model/converter/`)
 
-Los *Enums* impiden introducir valores erróneos o faltas de ortografía en columnas clave y coinciden exactamente con las restricciones `CHECK` del archivo [schema.sql](./database/schema.sql).
+Los *Enums* impiden valores inválidos o erratas y coinciden exactamente con las restricciones `CHECK` de [`schema.sql`](./database/schema.sql). **Por qué Enums y no `String` libres:** evitan estados imposibles en tiempo de compilación (ej. `"ABIERTO"` en lugar de `"ABIERTA"`).
 
-#### 📄 [`Role.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Role.java)
-- **Valores:** `ADMIN`, `ANALYST`, `VIEWER`.
-- **Qué hace:** Define los tres tipos de usuario del sistema para el control de acceso (RBAC).
-
-#### 📄 [`Criticality.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Criticality.java)
-- **Valores:** `BAJA`, `MEDIA`, `ALTA`, `CRITICA`.
-- **Qué hace:** Mide la importancia de un proveedor informático externo (proveedor TIC) según el marco europeo de resiliencia financiera (DORA).
-
-#### 📄 [`Environment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Environment.java)
-- **Valores:** `PRODUCCION`, `PREPRODUCCION`, `DESARROLLO`.
-- **Qué hace:** Indica en qué entorno real funciona un activo.
-
-#### 📄 [`AssetStatus.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/AssetStatus.java)
-- **Valores:** `ACTIVO`, `INACTIVO`, `MANTENIMIENTO`.
-- **Qué hace:** Refleja la salud operativa de un servidor, aplicación o base de datos.
-
-#### 📄 [`VulnerabilityStatus.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/VulnerabilityStatus.java)
-- **Valores:** `ABIERTA`, `PENDIENTE_REMEDIACION`, `RESUELTA`, `CERRADA`.
-- **Qué hace:** Es el semáforo del ciclo de vida de la vulnerabilidad desde que entra hasta que se verifica su cierre.
-
-#### 📄 [`CvssVersion.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/CvssVersion.java)
-- **Valores:** `V3_1 ("3.1")`, `V4_0 ("4.0")`.
-- **Qué hace:** Guarda la versión del estándar CVSS Base utilizado para valorar la amenaza.
-
-#### 📄 [`Severity.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Severity.java)
-- **Valores:** `NINGUNA`, `BAJA`, `MEDIA`, `ALTA`, `CRITICA`.
-- **Qué hace:** Gravedad cualitativa estándar asociada a la puntuación numérica Base (0,0 a 10,0).
-
-#### 📄 [`CvssVersionConverter.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/converter/CvssVersionConverter.java)
-- **¿Qué hace?:** Es un traductor automático (`@Converter(autoApply = true)`) entre Java (`CvssVersion.V3_1` / `V4_0`) y la columna SQL (`"3.1"` / `"4.0"`), evitando que Hibernate guarde `"V3_1"` y choque con el `CHECK` de MySQL.
+- 📄 [`Role.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Role.java): `ADMIN`, `ANALYST`, `VIEWER`.
+- 📄 [`Criticality.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Criticality.java): `BAJA`, `MEDIA`, `ALTA`, `CRITICA`.
+- 📄 [`Environment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Environment.java): `PRODUCCION`, `PREPRODUCCION`, `DESARROLLO`.
+- 📄 [`AssetStatus.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/AssetStatus.java): `ACTIVO`, `INACTIVO`, `MANTENIMIENTO`.
+- 📄 [`VulnerabilityStatus.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/VulnerabilityStatus.java): `ABIERTA`, `PENDIENTE_REMEDIACION`, `RESUELTA`, `CERRADA`.
+- 📄 [`CvssVersion.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/CvssVersion.java): `V3_1 ("3.1")`, `V4_0 ("4.0")`.
+- 📄 [`Severity.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/enums/Severity.java): `NINGUNA`, `BAJA`, `MEDIA`, `ALTA`, `CRITICA`.
+- 📄 [`CvssVersionConverter.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/converter/CvssVersionConverter.java): Implementa `AttributeConverter` (`@Converter(autoApply = true)`). **Por qué existe:** en Java un identificador no puede llamarse `3.1` (debe ser `V3_1`), pero la columna SQL solo acepta `'3.1'` o `'4.0'`; sin este conversor, `@Enumerated(EnumType.STRING)` guardaría `"V3_1"` y fallaría el `CHECK` de MySQL.
 
 ---
 
-### 🏛️ 3.3. Entidades JPA (`model/entity/`): Los moldes de los datos
+### 🏛️ 3.3. Entidades JPA (`model/entity/`): Los moldes de las tablas
 
-Cada una de estas clases representa una **tabla** en la base de datos relacional. Cada objeto que creamos de esta clase es una **fila** real.
+Cada clase representa una tabla en Tercera Forma Normal (3FN). **Por qué entidades separadas de los DTOs:** las entidades modelan la integridad en BD y relaciones `LAZY`, mientras que los DTOs controlan qué entra y sale por HTTP.
 
-#### 📄 [`User.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/User.java) (Tabla `users`)
-- **Qué guarda:** Los usuarios que inician sesión (nombre, contraseña hasheada en BCrypt, email corporativo, su rol y si está activo).
-- **Detalle de seguridad:** Su método `toString()` omite a propósito `passwordHash` para que nunca se filtre en los archivos de log del servidor.
-
-#### 📄 [`TicProvider.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/TicProvider.java) (Tabla `tic_providers`)
-- **Qué guarda:** Empresas externas que dan servicio tecnológico (como HostingSur S.L. o CloudShield Iberia S.L.). Guarda el contrato, su criticidad según DORA y la fecha de revisión contractual (`contractReviewDate`).
-- **Relación:** Tiene una lista de activos (`assets`), relación 1:N integrada directamente en el modelo relacional.
-
-#### 📄 [`Asset.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Asset.java) (Tabla `assets`)
-- **Qué guarda:** Los activos tecnológicos de la empresa (ej. "API de pagos", "Base de datos Clientes"), garantizando nombre único (`unique = true`).
-- **Relaciones:**
-  - N:1 con `TicProvider`: sabe qué empresa externa lo gestiona (si es interno, este campo es nulo).
-  - N:M con `Vulnerability`: un activo puede sufrir múltiples vulnerabilidades a la vez.
-
-#### 📄 [`Vulnerability.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Vulnerability.java) (Tabla `vulnerabilities`)
-- **Qué guarda:** **Es el corazón del proyecto**. Guarda el identificador (`cveId`), título, descripción técnica, fecha de reporte, fecha objetivo, analista responsable (`assignedTo`) y estado actual.
-- **Relaciones:**
-  1. **N:M con `Asset` (`@ManyToMany`):** A través de la tabla intermedia `vulnerability_assets` con métodos helper `addAsset()` y `removeAsset()`.
-  2. **1:N con `CvssAssessment` (`@OneToMany`):** Guarda las evaluaciones CVSS con cascada total (`CascadeType.ALL`, `orphanRemoval = true`).
-  3. **1:N con `RemediationComment` (`@OneToMany`):** Guarda el historial de comentarios y evidencias de remediación.
-- **Identidad:** Dos vulnerabilidades se consideran iguales si tienen el mismo `cveId`.
-
-#### 📄 [`CvssAssessment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/CvssAssessment.java) (Tabla `cvss_assessments`)
-- **Qué guarda:** La valoración CVSS Base de una vulnerabilidad: versión tipada (`CvssVersion`), vector completo (ej. `CVSS:3.1/AV:N/AC:L/...`), puntuación (`0.0` a `10.0`), severidad (`CRITICA`, `ALTA`, etc.) e indicador `isCurrent` para distinguir la evaluación vigente.
-
-#### 📄 [`RemediationComment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/RemediationComment.java) (Tabla `remediation_comments`)
-- **Qué guarda:** El libro de firmas de los analistas. Cada vez que cambia el estado de una vulnerabilidad (CU4), registra quién actuó (`user`), la evidencia aportada (`commentText`) y los estados `previousStatus` / `newStatus` tipados con el enum `VulnerabilityStatus`.
-
-#### 📄 [`AuditLog.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/AuditLog.java) (Tabla `audit_logs`)
-- **Qué guarda:** Registro de auditoría de eventos relevantes del sistema (usuario, acción, entidad afectada, IP y marca temporal).
+- 📄 [`User.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/User.java) (`users`): Guarda `username`, `passwordHash` (BCrypt), `fullName`, `email`, `role` e `isActive`. Su `toString()` omite `passwordHash` por seguridad en logs.
+- 📄 [`TicProvider.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/TicProvider.java) (`tic_providers`): Guarda los proveedores TIC externos, criticidad DORA, contrato, fechas y relación 1:N con `Asset`.
+- 📄 [`Asset.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Asset.java) (`assets`): Inventario de activos (`name` único), vínculo N:1 con `TicProvider` (opcional para servicios internos) y relación N:M con `Vulnerability`.
+- 📄 [`Vulnerability.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Vulnerability.java) (`vulnerabilities`): Entidad central (`cveId` único, ciclo de estado, fechas, `assignedTo`). Propietaria de la relación `@ManyToMany` con `Asset` (`vulnerability_assets`) y `@OneToMany` con cascada hacia `CvssAssessment` y `RemediationComment`.
+- 📄 [`CvssAssessment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/CvssAssessment.java) (`cvss_assessments`): Guarda versión, vector Base, `BigDecimal baseScore` (`precision = 3, scale = 1`), severidad e indicador `isCurrent` para conservar histórico sin perder la valoración vigente.
+- 📄 [`RemediationComment.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/RemediationComment.java) (`remediation_comments`): Trazabilidad auditable de evidencias (CU4) con `previousStatus` y `newStatus` tipados con `VulnerabilityStatus`.
+- 📄 [`AuditLog.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/AuditLog.java) (`audit_logs`): Registro inmutable de acciones (`LOGIN`, `CREATE_ASSET`, `UPDATE_STATUS`, `IMPORT_JSON`, `IMPORT_ASYNC`) con usuario e IP.
 
 ---
 
-### 🗄️ 3.4. Repositorios (`repository/`): La pasarela con la Base de Datos
+### 🗄️ 3.4. Repositorios (`repository/`) y DAO JDBC (`repository/jdbc/`)
 
-En Spring Data JPA declaramos interfaces Java que extienden de `JpaRepository` y Spring genera las consultas SQL automáticamente por debajo.
+**Por qué usar Spring Data JPA + un DAO JDBC dedicado en lugar de elegir solo uno:** JPA elimina el código repetitivo del CRUD y garantiza tipado fuerte, mientras que `JdbcTemplate` ejecuta SQL nativo directo para métricas agregadas (`GROUP BY`, `AVG`) de forma más rápida y con control total sobre la consulta.
 
-- 📄 [`UserRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/UserRepository.java): Busca usuarios por `username`, `email` o `role`.
-- 📄 [`TicProviderRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/TicProviderRepository.java): Busca proveedores por nombre, criticidad o fecha de revisión vencida (`findByContractReviewDateBeforeAndIsActiveTrue`).
-- 📄 [`AssetRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/AssetRepository.java): Filtra activos por entorno, estado, tipo o proveedor TIC asociado (`findByProviderId`).
-- 📄 [`CvssAssessmentRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/CvssAssessmentRepository.java): Busca valoraciones CVSS por vulnerabilidad, severidad, versión o rango de puntuación.
-- 📄 [`RemediationCommentRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/RemediationCommentRepository.java): Devuelve el historial de evidencias de una vulnerabilidad ordenado del más reciente al más antiguo.
-- 📄 [`AuditLogRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/AuditLogRepository.java): Consulta trazas de auditoría por entidad, usuario o rango de fechas.
-
-#### 📄 [`VulnerabilityRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepository.java) (El principal)
-- **Consultas dinámicas:** Extiende `JpaSpecificationExecutor<Vulnerability>` y ofrece `findByFilter(VulnerabilityFilter)` (tanto en lista como paginado con `Pageable`).
-- **Agregaciones del Dashboard:** Incluye `countGroupedByStatus()` y `countGroupedBySeverity()` mediante JPQL `GROUP BY` para alimentar las métricas de resumen sin traer todas las filas a memoria.
+- 📄 [`UserRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/UserRepository.java)
+- 📄 [`TicProviderRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/TicProviderRepository.java)
+- 📄 [`AssetRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/AssetRepository.java)
+- 📄 [`CvssAssessmentRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/CvssAssessmentRepository.java)
+- 📄 [`RemediationCommentRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/RemediationCommentRepository.java)
+- 📄 [`AuditLogRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/AuditLogRepository.java)
+- 📄 [`VulnerabilityRepository.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepository.java): Extiende `JpaRepository` + `JpaSpecificationExecutor<Vulnerability>` y añade agregaciones JPQL (`countGroupedByStatus`, `countGroupedBySeverity`).
+- 📄 [`DashboardJdbcDao.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDao.java): Ejecuta consultas SQL nativas mediante `JdbcTemplate` (`WHERE is_current = TRUE`) para `GET /api/dashboard/summary`, cumpliendo la demostración de JDBC puro junto a JPA.
 
 ---
 
-### 🔍 3.5. Filtrado Dinámico Inteligente (`repository/specification/`)
+### 🔍 3.5. Filtrado Dinámico Seguro (`repository/specification/`)
 
-Permite combinar cualquiera de los 5 filtros obligatorios del enunciado (dejando vacíos los que el usuario no marque) sin concatenar cadenas SQL ni exponerse a SQL Injection.
+**Por qué Criteria API (`Specification`) y no concatenación de strings SQL ni 15 métodos en el repositorio:** con 5 filtros opcionales habría `2^5 = 32` combinaciones posibles de métodos `findBy...`. `Specification` construye solo los predicados activos y parametriza cada valor contra SQL Injection.
 
-#### 📄 [`VulnerabilityFilter.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/VulnerabilityFilter.java)
-- **¿Qué es?:** Un `record` Java inmutable con patrón `Builder`.
-- **Qué transporta:** `severity`, `status`, `assetId`, `assignedToUserId` (responsable asignado), `minScore` y `maxScore`.
-- **Validación *fail-fast*:** Si alguien pasa una puntuación menor que `0.0`, mayor que `10.0` o `minScore > maxScore`, lanza `IllegalArgumentException` antes de consultar la base de datos.
-
-#### 📄 [`VulnerabilitySpecification.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/VulnerabilitySpecification.java)
-- **¿Cómo funciona con JPA Criteria API?:**
-  1. Activa `query.distinct(true)` para que los `JOIN` con activos (N:M) o valoraciones CVSS (1:N) no devuelvan filas repetidas.
-  2. Añade predicados opcionales para `status` y `assignedTo.id` directamente sobre `root`.
-  3. Solo hace `JOIN` con `assets` si `assetId != null`, y con `cvssAssessments` si se filtra por `severity`, `minScore` o `maxScore`.
-  4. Parametriza todos los valores con `CriteriaBuilder`, neutralizando cualquier intento de inyección SQL.
+- 📄 [`VulnerabilityFilter.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/VulnerabilityFilter.java): `record` inmutable con patrón `Builder` y validación *fail-fast* (`0.0 <= minScore <= maxScore <= 10.0`).
+- 📄 [`VulnerabilitySpecification.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/specification/VulnerabilitySpecification.java): Activa `query.distinct(true)` para evitar duplicados al hacer `JOIN` con `assets` o `cvssAssessments` únicamente cuando se filtran esos campos.
 
 ---
 
-### ⚙️ 3.6. Capa de Servicio (`service/`): Las Reglas de Negocio
+### ⚙️ 3.6. Capa de Servicio (`service/`)
 
-#### 📄 [`VulnerabilityService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/VulnerabilityService.java)
-- Define el contrato de negocio para la futura API REST: búsqueda filtrada/paginada, consulta por ID/CVE, alta transaccional, cambio de estado con evidencia y conteos agregados (`countByStatus()`, `countBySeverity()`).
-
-#### 📄 [`VulnerabilityServiceImpl.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/impl/VulnerabilityServiceImpl.java)
-- Usa `@Transactional(readOnly = true)` a nivel de clase y `@Transactional` en escrituras (`create`, `updateStatus`).
-- Al cambiar de estado (`updateStatus`), guarda el `RemediationComment` con `previousStatus` y `newStatus` dentro de la misma transacción atómica.
-- En `countByStatus()` y `countBySeverity()`, devuelve un `EnumMap` inicializado con `0L` en todas las categorías para que el dashboard siempre reciba un mapa completo.
-
-#### 📄 [`CvssValidator.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/validation/CvssValidator.java)
-- Comprueba que toda evaluación CVSS tenga versión válida (`3.1` o `4.0`), vector Base conforme a la sintaxis oficial de FIRST.org y con prefijo coherente (`CVSS:3.1/` o `CVSS:4.0/`), puntuación `0.0–10.0` (1 decimal) y severidad cualitativa exacta.
-
-#### 📄 [`VulnerabilityImportService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportService.java) (+ DTOs y `DatasetImportException`)
-- **¿Qué hace?:** Lee ficheros JSON de vulnerabilidades (`VulnerabilityImportDto` / `CvssImportDto`), valida todas las filas con `CvssValidator`, omite CVEs ya existentes en BD (`ImportReport`) y persiste las nuevas con sus activos y valoraciones CVSS.
-- **Seguridad transaccional:** Se ejecuta bajo `@Transactional(rollbackFor = Exception.class)`. Si un solo registro del fichero falla, lanza `DatasetImportException` (`RuntimeException`) revirtiendo toda la carga (**rollback completo**) y devolviendo la lista exacta de errores.
+- 📄 [`AuditLogService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/AuditLogService.java): Centraliza el registro en `audit_logs` para evitar duplicar esta lógica en cada controlador o servicio.
+- 📄 [`AssetService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/AssetService.java): Lógica CRUD de activos, asociación opcional con `TicProvider` y mapeo a `AssetResponseDto`.
+- 📄 [`TicProviderService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/TicProviderService.java) y [`TicProviderServiceImpl.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/impl/TicProviderServiceImpl.java): Implementa la lógica de negocio SGE/DORA (marcar `EN_RIESGO` si un proveedor tiene fecha de revisión vencida o si es `CRITICA` con vulnerabilidades críticas abiertas, y generar el informe de pendientes por proveedor).
+- 📄 [`VulnerabilityService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/VulnerabilityService.java) y [`VulnerabilityServiceImpl.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/impl/VulnerabilityServiceImpl.java): Orquestan altas, búsquedas, valoraciones CVSS y transiciones de estado bajo `@Transactional`, mapeando entidades a DTOs antes de salir de la sesión Hibernate.
+- 📄 [`CvssValidator.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/validation/CvssValidator.java): Valida sintaxis oficial de vector v3.1/v4.0, coherencia versión–vector y correspondencia exacta `baseScore` ↔ `Severity`. **Por qué validarlo en Java aunque el frontend lo avise:** el servidor nunca puede confiar en el cliente (si alguien llama con `curl` o Postman con `9.8` y `BAJA`, debe recibir `400 Bad Request`).
+- 📄 [`VulnerabilityImportService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportService.java), [`DatasetImportException.java`](./backend/src/main/java/es/nebrija/vulnfollowup/service/importer/DatasetImportException.java) y DTOs (`VulnerabilityImportDto`, `CvssImportDto`, `ImportReport`): Carga masiva JSON idempotente (omite CVEs ya existentes) y atómica (`@Transactional(rollbackFor = Exception.class)`): si falla un solo registro, revierte todo el lote.
 
 ---
 
-### 🧪 3.7. Archivos de Pruebas Automatizadas (`src/test/`)
+### 🔐 3.7. Seguridad HTTPS / JWT / RBAC (`security/`)
 
-#### 📄 [`backend/src/test/resources/application-test.properties`](./backend/src/test/resources/application-test.properties)
-- Configura H2 en memoria (`MODE=MySQL;DATABASE_TO_LOWER=TRUE`) con `ddl-auto=create-drop` para ejecutar las pruebas en segundos sin necesitar un servidor MySQL levantado.
+**Por qué JWT *stateless* + RBAC en Spring Security en lugar de sesiones por cookie (`JSESSIONID`):** la API atiende simultáneamente a una SPA web (`localhost:5173`) y a una app Android nativa; las cabeceras `Authorization: Bearer <token>` funcionan igual en ambos clientes sin estado en memoria ni problemas de cookies entre orígenes.
 
-#### 📄 [`VulnerabilityRepositoryTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepositoryTest.java)
-- Batería de **10 pruebas de integración** (`@DataJpaTest`) con JUnit 5 y AssertJ que verifica:
-  1. Filtro vacío (devuelve todas).
-  2. Filtro por severidad (`CRITICA`).
-  3. Filtro por estado (`PENDIENTE_REMEDIACION`).
-  4. Filtro por activo afectado (cruce N:M).
-  5. Filtro por responsable asignado (`assignedToUserId`).
-  6. Filtro por rango CVSS (`8.0` a `10.0`).
-  7. Filtrado combinado completo con los 5 criterios.
-  8. Combinación sin coincidencias (lista vacía sin errores).
-  9. Agregación del dashboard por estado (`countGroupedByStatus`).
-  10. Agregación del dashboard por severidad (`countGroupedBySeverity`).
-
-#### 📄 [`InitialDatasetsIntegrityTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/data/InitialDatasetsIntegrityTest.java)
-- Prueba automática sobre los 4 JSON reales de [`data/`](./data/) (`providers.json`, `actives.json`, `users.json`, `vulnerabilities.json`) que garantiza:
-  - Mínimo **20 vulnerabilidades** sin `cve_id` duplicados y con activos existentes.
-  - Proveedores vinculados por FK existentes y los **3 roles obligatorios** (`ADMIN`, `ANALYST`, `VIEWER`) con hashes BCrypt reales validados con `BCryptPasswordEncoder`.
-  - **Coherencia estricta CVSS:** versión (`3.1`/`4.0`) ↔ prefijo del vector (`CVSS:3.1/` o `CVSS:4.0/`) ↔ puntuación (`0.0–10.0`) ↔ severidad cualitativa oficial.
-
-#### 📄 [`SchemaValidationTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/database/SchemaValidationTest.java)
-- Ejecuta `database/schema.sql` en H2 y obliga a Hibernate a validarlo con `ddl-auto=validate`, comprobando además persistencia completa con `CvssVersionConverter` y enums.
-
-#### 📄 [`VulnerabilityImportServiceTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportServiceTest.java)
-- Verifica la importación real de las 20 vulnerabilidades de `data/vulnerabilities.json`, su idempotencia en una segunda pasada y el **rollback completo** cuando un registro tiene incoherencia CVSS o apunta a un activo inexistente.
-
-#### 📄 [`VulnerabilityServiceTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/service/VulnerabilityServiceTest.java)
-- Batería de **8 pruebas unitarias** sobre `VulnerabilityServiceImpl` (búsquedas, alta, duplicados, transición de estado con comentario tipado y conteos del dashboard).
+- 📄 [`CustomUserDetailsService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/security/CustomUserDetailsService.java): Adapta `User` de MySQL a `UserDetails` de Spring Security.
+- 📄 [`JwtService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/security/JwtService.java): Firma y verifica tokens JWT con `Keys.hmacShaKeyFor` (clave de ≥ 256 bits, caducidad 1 h) incluyendo `userId` y `role`.
+- 📄 [`JwtAuthenticationFilter.java`](./backend/src/main/java/es/nebrija/vulnfollowup/security/JwtAuthenticationFilter.java): Extiende `OncePerRequestFilter`, extrae el Bearer token y carga el `SecurityContext`.
+- 📄 [`SecurityConfig.java`](./backend/src/main/java/es/nebrija/vulnfollowup/security/SecurityConfig.java): Configura `STATELESS`, `BCryptPasswordEncoder(10)`, CORS explícito para el frontend, errores JSON homogéneos `401`/`403` y matriz RBAC (`VIEWER` solo `GET`, `ANALYST` gestión de activos/vulnerabilidades/jobs, `ADMIN` además alta/edición de proveedores TIC).
 
 ---
 
-### 🔐 3.8. Seguridad JWT/RBAC, DAO JDBC y Capa REST (`security/`, `repository/jdbc/`, `web/`)
+### 🌐 3.8. Capa REST: Controladores, DTOs y Excepciones (`web/`, `controller/`, `dto/`)
 
-#### 📄 [`security/`](./backend/src/main/java/es/nebrija/vulnfollowup/security/SecurityConfig.java)
-- `CustomUserDetailsService`, `JwtService`, `JwtAuthenticationFilter` y `SecurityConfig`: autentican con BCrypt, emiten tokens JWT HMAC-SHA256 (1 h), desactivan sesiones en servidor (`STATELESS`), devuelven errores JSON `401`/`403` y bloquean escrituras al rol `VIEWER`.
+**Por qué DTOs (`record`) separados y `@RestControllerAdvice`:** evitan vulnerabilidades de *Mass Assignment*, impiden serializar `passwordHash` o proxies `LAZY` de Hibernate, y garantizan respuestas JSON uniformes (`ApiErrorDto`) ante cualquier error.
 
-#### 📄 [`DashboardJdbcDao.java`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDao.java)
-- Ejecuta consultas SQL nativas mediante `JdbcTemplate` sobre `vulnerabilities`, `assets`, `tic_providers` y `cvss_assessments` (`WHERE is_current = TRUE`) para alimentar `GET /api/dashboard/summary`.
-
-#### 📄 [`GlobalExceptionHandler.java`](./backend/src/main/java/es/nebrija/vulnfollowup/web/advice/GlobalExceptionHandler.java) y Controladores (`web/controller/`)
-- **`AuthController`:** `POST /api/auth/login` con emisión de JWT y auditoría.
-- **`AssetController`:** `GET/POST/PUT /api/assets` con DTOs validados (`@Valid`).
-- **`VulnerabilityController`:** búsqueda paginada con filtros, detalle por ID, alta con CVSS, `PATCH /{id}/status` con evidencia obligatoria, `POST /{id}/assessment` y `POST /import` (JSON o multipart).
-- **`DashboardController`:** `GET /api/dashboard/summary`.
-- **`TicProviderController`:** `GET/POST/PUT /api/providers` y `GET /api/providers/{id}/report` (regla DORA `"EN_RIESGO"`).
-- **`AsyncJobController`:** `POST /api/jobs/import`, `POST /api/jobs/report` (`202 Accepted`), `GET /api/jobs/{jobId}` y `GET /api/jobs/metrics`.
-- Verificados mediante [`DashboardJdbcDaoTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDaoTest.java), [`ApiSecurityAndEndpointsIntegrationTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/web/ApiSecurityAndEndpointsIntegrationTest.java), [`TicProviderControllerTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/controller/TicProviderControllerTest.java) y [`AsyncJobsIntegrationTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/web/AsyncJobsIntegrationTest.java).
+- 📄 [`GlobalExceptionHandler.java`](./backend/src/main/java/es/nebrija/vulnfollowup/web/advice/GlobalExceptionHandler.java): Traduce `MethodArgumentNotValidException`, `DatasetImportException`, `IllegalArgumentException`, `BadCredentialsException`, `AccessDeniedException`, `NoSuchElementException` y `DataIntegrityViolationException` a `400`, `401`, `403`, `404` y `409`.
+- 📄 Controladores REST:
+  - [`AuthController.java`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/AuthController.java) (`POST /api/auth/login`)
+  - [`AssetController.java`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/AssetController.java) (`GET/POST/PUT /api/assets`)
+  - [`VulnerabilityController.java`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/VulnerabilityController.java) (`GET/POST /api/vulnerabilities`, detalle, `PATCH /{id}/status`, `POST /{id}/assessment`, `POST /import`)
+  - [`DashboardController.java`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/DashboardController.java) (`GET /api/dashboard/summary`)
+  - [`TicProviderController.java`](./backend/src/main/java/es/nebrija/vulnfollowup/controller/TicProviderController.java) (`GET/POST/PUT /api/providers`, `GET /{id}/report`)
+  - [`AsyncJobController.java`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/AsyncJobController.java) (`POST /api/jobs/import`, `POST /api/jobs/report`, `GET /api/jobs`, `GET /api/jobs/metrics`, `GET /api/jobs/{jobId}`)
+- 📄 DTOs en `web/dto/` (`ApiErrorDto`, `AssetRequestDto`, `AssetResponseDto`, `CreateVulnerabilityRequestDto`, `CvssRequestDto`, `CvssResponseDto`, `DashboardSummaryDto`, `LoginRequestDto`, `LoginResponseDto`, `RemediationCommentDto`, `UpdateStatusRequestDto`, `VulnerabilityDetailDto`, `VulnerabilitySummaryDto`) y en `dto/provider/` (`ProviderRequestDto`, `ProviderResponseDto`, `ProviderAssetDto`, `ProviderPendingVulnerabilityDto`, `ProviderReportDto`).
 
 ---
 
-### ⚡ 3.9. Concurrencia (`concurrency/`) y Colección Postman (`backend/tests/`)
+### ⚡ 3.9. Concurrencia PSP (`concurrency/`), Tests Backend (`src/test/`) y Postman (`backend/tests/`)
 
-#### 📄 [`ConcurrencyConfig.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyConfig.java) y [`AsyncTaskService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/AsyncTaskService.java)
-- Crea un pool fijo `ExecutorService` de 4 hilos (`vulnfollowup-worker-N`) para procesar importaciones JSON e informes resumen sin bloquear las peticiones HTTP, registrando trazas limpias y auditoría en `audit_logs`.
-
-#### 📄 [`ConcurrentMetricsRegistry.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrentMetricsRegistry.java)
-- Recurso compartido protegido con `ReentrantLock` que garantiza invariantes compuestas exactas bajo acceso concurrente (demostrado frente a una versión sin sincronización en [`ConcurrencyRaceConditionTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyRaceConditionTest.java)).
-
-#### 📄 [`VulnFollowUp.postman_collection.json`](./backend/tests/VulnFollowUp.postman_collection.json) y [`VulnFollowUp.local.postman_environment.json`](./backend/tests/VulnFollowUp.local.postman_environment.json)
-- Colección Postman lista para importar y ejecutar contra `https://localhost:8443` verificando login con los 3 roles, RBAC (`401`/`403`/`400`), proveedores TIC, activos, vulnerabilidades, importación con rollback, concurrencia y dashboard.
+- 📄 [`ConcurrencyConfig.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyConfig.java): Define un pool fijo de 4 hilos (`Executors.newFixedThreadPool(4)`, hilos `vulnfollowup-worker-N`). **Por qué un pool fijo y no `new Thread()` por petición:** limita el consumo de CPU/memoria ante picos de carga.
+- 📄 [`ConcurrentMetricsRegistry.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrentMetricsRegistry.java) y [`ConcurrentMetricsDto.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrentMetricsDto.java): Recurso compartido protegido con `ReentrantLock` (`lock()`/`finally { unlock(); }`). **Por qué `ReentrantLock` y no `AtomicLong` sueltos:** permite proteger juntas varias variables relacionadas (*invariante compuesta*: contador de importaciones + total de vulnerabilidades + timestamp) en una única sección crítica.
+- 📄 [`AsyncTaskService.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/AsyncTaskService.java), [`AsyncJobStatus.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/AsyncJobStatus.java), [`AsyncJobDto.java`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/AsyncJobDto.java): Gestiona tareas en segundo plano con seguimiento por `jobId` (`ConcurrentHashMap`) y estado `PENDING` → `RUNNING` → `COMPLETED` / `FAILED`.
+- 📄 **Batería de tests (`src/test/`):**
+  - [`application-test.properties`](./backend/src/test/resources/application-test.properties): Configura H2 en memoria (`MODE=MySQL`) sin SSL para ejecutar todos los tests en segundos sin requerir MySQL levantado.
+  - [`SchemaValidationTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/database/SchemaValidationTest.java): Ejecuta `schema.sql` y valida que JPA (`ddl-auto=validate`) casa columna por columna.
+  - [`InitialDatasetsIntegrityTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/data/InitialDatasetsIntegrityTest.java): Valida los 4 JSON de `data/` (mínimo 20 vulnerabilidades, BCrypt real y coherencia CVSS).
+  - [`VulnerabilityRepositoryTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepositoryTest.java): 10 pruebas `@DataJpaTest` de Criteria API y agrupaciones JPQL.
+  - [`DashboardJdbcDaoTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDaoTest.java): Pruebas del DAO JDBC nativo.
+  - [`VulnerabilityServiceTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/service/VulnerabilityServiceTest.java) y [`TicProviderServiceTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/service/TicProviderServiceTest.java): Tests unitarios de reglas de negocio y regla DORA `EN_RIESGO`.
+  - [`VulnerabilityImportServiceTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportServiceTest.java): Importación real e idempotencia + rollback atómico ante fallo.
+  - [`ConcurrencyRaceConditionTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyRaceConditionTest.java): Demuestra en vivo la pérdida de actualizaciones sin sincronización frente al resultado exacto con `ReentrantLock`.
+  - [`ApiSecurityAndEndpointsIntegrationTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/web/ApiSecurityAndEndpointsIntegrationTest.java), [`TicProviderControllerTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/controller/TicProviderControllerTest.java) y [`AsyncJobsIntegrationTest.java`](./backend/src/test/java/es/nebrija/vulnfollowup/web/AsyncJobsIntegrationTest.java): Suite `MockMvc` end-to-end de JWT, RBAC, DORA, concurrencia y endpoints REST.
+- 📄 [`VulnFollowUp.postman_collection.json`](./backend/tests/VulnFollowUp.postman_collection.json) y [`VulnFollowUp.local.postman_environment.json`](./backend/tests/VulnFollowUp.local.postman_environment.json): Suite Postman lista para demostrar la API en vivo contra `https://localhost:8443`.
 
 ---
 
-## 🔄 4. Resumen Rápido: ¿Cómo viaja una petición de búsqueda?
+### 🗃️ 3.10. Base de Datos y Datasets Iniciales (`database/` y `data/`)
 
-Para tu defensa oral, este es el flujo cuando un usuario filtra vulnerabilidades en la pantalla:
+- 📄 [`database/schema.sql`](./database/schema.sql): DDL completo con las 8 tablas en 3FN (`users`, `tic_providers`, `assets`, `vulnerabilities`, `vulnerability_assets`, `cvss_assessments`, `remediation_comments`, `audit_logs`), restricciones `CHECK`, políticas `ON DELETE` (`RESTRICT`/`CASCADE`/`SET NULL`), 4 índices de consulta y cabecera **`SET NAMES utf8mb4;`**.
+  - **Por qué `SET NAMES utf8mb4;`:** garantiza que al inicializar Docker MySQL (`docker-entrypoint-initdb.d`) o ejecutar el script desde cualquier terminal, los acentos y la `ñ` se interpreten como UTF-8 real y no como *mojibake* (`validaciÃ³n`).
+- 📄 [`database/data.sql`](./database/data.sql): Carga DML idempotente (`INSERT IGNORE INTO` + `SET NAMES utf8mb4;`) con 3 usuarios demo (hashes BCrypt coste 10), 3 proveedores TIC y 5 activos.
+- 📄 [`database/DIAGRAMA_ER.md`](./database/DIAGRAMA_ER.md) y [`database/Diagrama_ER.png`](./database/Diagrama_ER.png): Documentación textual (Mermaid) y gráfica del modelo Entidad-Relación.
+- 📄 [`data/providers.json`](./data/providers.json), [`data/actives.json`](./data/actives.json), [`data/users.json`](./data/users.json) y [`data/vulnerabilities.json`](./data/vulnerabilities.json): Datasets sintéticos/públicos reproducibles para CU1 y para demostrar la importación JSON transaccional de 20 vulnerabilidades.
+  - **Por qué separar `database/data.sql` de `data/*.json`:** `data.sql` deja MySQL operativo en 1 segundo al levantar el contenedor, mientras que `data/vulnerabilities.json` permite demostrar en vivo el importador JSON transaccional y su rollback desde la API y la web.
+
+---
+
+### 💻 3.11. Cliente Web / Escritorio SPA (`desktop-client/`)
+
+Construido con **React 19 + TypeScript estricto + Vite 6**, sin dependencias externas pesadas.
+
+- 📄 [`desktop-client/package.json`](./desktop-client/package.json) y [`package-lock.json`](./desktop-client/package-lock.json): Definen solo `react` y `react-dom` en runtime y `vite`, `typescript`, `@vitejs/plugin-react` en desarrollo.
+- 📄 [`desktop-client/tsconfig.json`](./desktop-client/tsconfig.json): Configura `"strict": true` y `"noEmit": true` para detectar errores de tipos antes de empaquetar.
+- 📄 [`desktop-client/vite.config.ts`](./desktop-client/vite.config.ts): Levanta Vite en el puerto `5173` e incluye un **proxy inverso `/api` → `https://localhost:8443` (`secure: false`)**, permitiendo conectarse usando `/` en el login sin pelear con el certificado autofirmado en desarrollo.
+- 📄 [`desktop-client/index.html`](./desktop-client/index.html) y [`src/main.tsx`](./desktop-client/src/main.tsx): Punto de entrada HTML UTF-8 y montaje de `<App />` con `styles.css`.
+- 📄 [`desktop-client/src/types.ts`](./desktop-client/src/types.ts): Interfaces TypeScript exactas para todos los DTOs del backend (`DashboardSummary`, `VulnerabilityItem`, `VulnerabilityDetail`, `AssetItem`, `TicProviderItem`, `ProviderReport`, `ImportReport`, `AsyncJobItem`).
+- 📄 [`desktop-client/src/i18n.ts`](./desktop-client/src/i18n.ts): Diccionario completo **Español / Inglés (`ES`/`EN`)** con los textos de la Tabla 2 del enunciado (explicación sencilla de cada severidad para el cliente), cumpliendo el requisito de *Ampliación de Inglés* sin añadir librerías pesadas de i18n.
+- 📄 [`desktop-client/src/utils/cvss.ts`](./desktop-client/src/utils/cvss.ts): Implementa `computeSeverityFromScore()`, `checkCvssCoherence()` y exportadores puros en navegador (**CSV con BOM UTF-8**, **HTML imprimible a PDF** y **JSON**), tanto para vulnerabilidades como para informes DORA de proveedor.
+- 📄 [`desktop-client/src/api.ts`](./desktop-client/src/api.ts): Cliente HTTP centralizado con `normalizeBaseUrl` (soporte URL directa o `/`), `loginAgainstApi` (JWT Bearer obligatorio), `mapVulnerabilityPage` (lectura de `affectedAssets ?? assets`), `parseApiError` (muestra detalles de validación `ApiErrorDto`) y llamadas tipadas para Dashboard, Vulnerabilidades, CU2, CU3, CU4, SGE y Jobs asíncronos.
+- 📄 [`desktop-client/src/api.test.mjs`](./desktop-client/src/api.test.mjs): Pruebas unitarias ejecutadas con el runner nativo `node --test` (sin Jest/Vitest extra) sobre normalización de URL/proxy, roles RBAC, mapeo de activos y umbrales/coherencia CVSS.
+- 📄 [`desktop-client/src/styles.css`](./desktop-client/src/styles.css): Hoja de estilos con contraste WCAG 2.1 AA, indicador `:focus-visible`, diseño responsive, tarjetas KPI, gráficos SVG, insignias, píldoras de estado y modales accesibles.
+- 📄 [`desktop-client/src/App.tsx`](./desktop-client/src/App.tsx): Orquestador principal de sesión, selector `ES/EN`, navegación de 4 pestañas (`Dashboard`, `Vulnerabilidades`, `Activos TIC`, `Proveedores TIC`) y recarga sincronizada tras cada mutación.
+- 📄 **Componentes modulares (`desktop-client/src/components/`):**
+  - [`SeverityBadge.tsx`](./desktop-client/src/components/SeverityBadge.tsx): Renderiza `SeverityBadge` (color + símbolo `▲`/`◆`/`●`/`✓` + puntuación + lectura sencilla) y `StatusPill`.
+  - [`DashboardView.tsx`](./desktop-client/src/components/DashboardView.tsx): 5 KPIs, 2 gráficos SVG interactivos (pulsar una barra navega a Vulnerabilidades filtrando por severidad o estado), exportación directa de abiertas/pendientes y botón para lanzar `POST /api/jobs/report`.
+  - [`VulnerabilitiesView.tsx`](./desktop-client/src/components/VulnerabilitiesView.tsx): Barra con los 5 filtros obligatorios + buscador + ordenación, exportación CSV/HTML/JSON de la vista filtrada, botón de importación JSON y tabla completa con filas clicables.
+  - [`VulnerabilityDetailModal.tsx`](./desktop-client/src/components/VulnerabilityDetailModal.tsx): Modal accesible (`role="dialog"`, `Escape`) que muestra descripción, **vector Base CVSS y versión**, activos afectados, historial de evidencias, formulario **CU4** (cambio de estado + evidencia obligatoria) y alta de valoración CVSS.
+  - [`VulnerabilityFormModal.tsx`](./desktop-client/src/components/VulnerabilityFormModal.tsx): Formulario **CU3** de nueva vulnerabilidad con selector múltiple de activos e indicador de coherencia CVSS en vivo (no bloqueante para poder demostrar el `400 Bad Request` del servidor durante la defensa).
+  - [`AssetsView.tsx`](./desktop-client/src/components/AssetsView.tsx): Inventario **CU2** con filtros por entorno/estado y modal de creación/edición más botón rápido de activar/desactivar (`ADMIN`/`ANALYST`).
+  - [`ProvidersView.tsx`](./desktop-client/src/components/ProvidersView.tsx): Vista **SGE/DORA** con motivos de riesgo visibles, modal de informe de vulnerabilidades pendientes por proveedor (`GET /api/providers/{id}/report`) con exportación HTML y CRUD exclusivo para `ADMIN`.
+
+---
+
+### 📱 3.12. Aplicación Móvil Android (`android-app/`)
+
+Desarrollada en **Kotlin + Jetpack Compose (Material 3)** para consultar y seguir vulnerabilidades y proveedores contra la misma API REST.
+
+- 📄 [`android-app/gradlew`](./android-app/gradlew), [`gradlew.bat`](./android-app/gradlew.bat), [`build.gradle.kts`](./android-app/build.gradle.kts), [`settings.gradle.kts`](./android-app/settings.gradle.kts) y [`gradle.properties`](./android-app/gradle.properties): Configuración del proyecto Gradle reproducible con wrapper.
+- 📄 [`android-app/app/build.gradle.kts`](./android-app/app/build.gradle.kts): Configura `minSdk = 26`, `targetSdk = 36`, Jetpack Compose Material 3 y JUnit 4 + `org.json` para tests unitarios.
+- 📄 [`android-app/app/src/main/AndroidManifest.xml`](./android-app/app/src/main/AndroidManifest.xml): Solicita permiso `INTERNET`, desactiva copias de respaldo (`allowBackup="false"`) y bloquea tráfico sin cifrar (`usesCleartextTraffic="false"`).
+- 📄 [`android-app/app/src/main/java/es/nebrija/vulnfollowup/mobile/ApiClient.kt`](./android-app/app/src/main/java/es/nebrija/vulnfollowup/mobile/ApiClient.kt): Cliente HTTPS nativo basado en `HttpsURLConnection` y `org.json` (`login` JWT, `fetchVulnerabilities`, `fetchProviders`, `parseVulnerabilitiesJson` leyendo `affectedAssets`).
+- 📄 [`android-app/app/src/main/java/es/nebrija/vulnfollowup/mobile/MainActivity.kt`](./android-app/app/src/main/java/es/nebrija/vulnfollowup/mobile/MainActivity.kt): Interfaz Compose declarativa con pantalla de login HTTPS, listado de vulnerabilidades y listado de proveedores DORA con estados de carga/error.
+- 📄 [`android-app/app/src/main/res/values/strings.xml`](./android-app/app/src/main/res/values/strings.xml) y [`ApiClientTest.kt`](./android-app/app/src/test/java/es/nebrija/vulnfollowup/mobile/ApiClientTest.kt): Recursos de cadena y tests unitarios de lógica de red y parseo JSON en JVM.
+
+---
+
+### 📚 3.13. Documentación, Prototipos y Módulos Transversales (`README.md`, `BITACORA.md`, `docs/`)
+
+- 📄 [`README.md`](./README.md): Documentación principal del proyecto en inglés (arquitectura, requisitos, instalación, credenciales de prueba y módulos), exigida por *Ampliación de Inglés*.
+- 📄 [`BITACORA.md`](./BITACORA.md): Registro cronológico de todo lo implementado, pruebas ejecutadas y decisiones técnicas del equipo.
+- 📄 [`docs/ui/`](./docs/ui/MAPEO_PANTALLAS_ENDPOINTS.md): Guía de estilo accesible [`00_guia_estilo_wcag.png`](./docs/ui/00_guia_estilo_wcag.png), capturas de wireframes móviles (`M1`–`M5`) y web (`W1`–`W4`), y [`MAPEO_PANTALLAS_ENDPOINTS.md`](./docs/ui/MAPEO_PANTALLAS_ENDPOINTS.md) conectando cada pantalla con sus endpoints REST.
+- 📄 [`docs/sge/`](./docs/sge/GESTION_PROVEEDORES_TIC_BPMN.md): Análisis del proceso de proveedores TIC ([`GESTION_PROVEEDORES_TIC_BPMN.md`](./docs/sge/GESTION_PROVEEDORES_TIC_BPMN.md)), modelo estándar [`proceso_proveedores_tic.bpmn`](./docs/sge/proceso_proveedores_tic.bpmn) y exportación [`proceso_proveedores_tic.svg`](./docs/sge/proceso_proveedores_tic.svg).
+- 📄 [`docs/english/TECHNICAL_GLOSSARY_AND_EXECUTIVE_SUMMARY.md`](./docs/english/TECHNICAL_GLOSSARY_AND_EXECUTIVE_SUMMARY.md): Glosario técnico bilingüe (mínimo 30 términos) y *Executive Summary* para el cliente financiero.
+- 📄 [`docs/ipe/`](./docs/ipe/Viabilidad_Forma_Juridica_Plan_y_Actas.md): Hoja de cálculo de presupuesto ([`Presupuesto_Viabilidad_VulnFollowUp.xlsx`](./docs/ipe/Presupuesto_Viabilidad_VulnFollowUp.xlsx)), forma jurídica/plan/actas ([`Viabilidad_Forma_Juridica_Plan_y_Actas.md`](./docs/ipe/Viabilidad_Forma_Juridica_Plan_y_Actas.md)) y plan de negocio/DAFO en PDF.
+- 📄 [`docs/digitalizacion/BORRADOR_DIGITALIZACION_DORA.md`](./docs/digitalizacion/BORRADOR_DIGITALIZACION_DORA.md): Diagnóstico, tecnologías habilitadoras y flujo de datos DORA.
+- 📄 [`docs/sostenibilidad/`](./docs/sostenibilidad/BORRADOR_SOSTENIBILIDAD_ODS.md): Borrador ODS ([`BORRADOR_SOSTENIBILIDAD_ODS.md`](./docs/sostenibilidad/BORRADOR_SOSTENIBILIDAD_ODS.md)), guion de exposición oral ([`GUION_EXPOSICION_ORAL_SOSTENIBILIDAD.md`](./docs/sostenibilidad/GUION_EXPOSICION_ORAL_SOSTENIBILIDAD.md)) y memorias PDF del módulo 1708.
+- 📄 [`docs/MEMORIA_HITO_BLOQUE_DANI.md`](./docs/MEMORIA_HITO_BLOQUE_DANI.md) y [`docs/VulnFollowUp - Memoria Tecnica Hito Seguimiento (60-70%).pdf`](./docs/VulnFollowUp%20-%20Memoria%20Tecnica%20Hito%20Seguimiento%20%2860-70%25%29.pdf): Memorias de seguimiento técnico del hito intermodular.
+
+---
+
+## 🔄 4. Resumen Rápido: ¿Cómo viaja una petición completa de extremo a extremo?
+
+Para tu defensa oral, este es el recorrido completo desde que el usuario pulsa un filtro en el navegador hasta que vuelve la respuesta desde MySQL:
 
 ```text
-1. El usuario marca en la pantalla: "Vulnerabilidades CRÍTICAS en API de Pagos asignadas al analista 2".
-                            │
-                            ▼
-2. El sistema empaqueta los filtros en el DTO inmutable:
-   VulnerabilityFilter(severity = CRITICA, status = null, assetId = 1, assignedToUserId = 2, minScore = null, maxScore = null)
-                            │
-                            ▼
-3. Se entrega a: VulnerabilityService.searchVulnerabilities(filter)
-                            │
-                            ▼
-4. El servicio delega en: VulnerabilityRepository.findByFilter(filter)
-                            │
-                            ▼
-5. VulnerabilitySpecification construye la Specification:
-   - assignedToUserId != null -> root.assignedTo.id = ?
-   - assetId != null          -> INNER JOIN assets WHERE asset.id = ?
-   - severity != null         -> INNER JOIN cvss_assessments WHERE severity = ?
-   - status == null           -> se ignora
-   - Activa query.distinct(true) para evitar duplicados
-                            │
-                            ▼
-6. Hibernate genera la consulta SQL parametrizada y segura, y MySQL devuelve los resultados limpios.
+1. El usuario en React (VulnerabilitiesView.tsx) selecciona "CRÍTICA" + "API de pagos"
+   (o hace clic en una barra del gráfico SVG en DashboardView.tsx).
+                             │
+                             ▼
+2. api.ts envía la petición HTTPS con cabecera "Authorization: Bearer <JWT>"
+   a https://localhost:8443/api/vulnerabilities (o vía proxy /api de vite.config.ts).
+                             │
+                             ▼
+3. SecurityConfig + JwtAuthenticationFilter validan la firma del JWT,
+   comprueban RBAC (ADMIN, ANALYST o VIEWER) y extraen el usuario autenticado.
+                             │
+                             ▼
+4. VulnerabilityController empaqueta los parámetros en VulnerabilityFilter (inmutable)
+   y llama a VulnerabilityService.searchSummaries(filter, pageable).
+                             │
+                             ▼
+5. VulnerabilitySpecification (Criteria API) genera solo los JOIN y WHERE necesarios
+   con parámetros preparados (?) y query.distinct(true) para evitar duplicados.
+                             │
+                             ▼
+6. MySQL 8.4 (UTF-8mb4) ejecuta la consulta sobre los índices y devuelve las filas;
+   VulnerabilityServiceImpl mapea a VulnerabilitySummaryDto dentro de @Transactional.
+                             │
+                             ▼
+7. React renderiza la tabla con SeverityBadge (WCAG ▲ + lectura Tabla 2), StatusPill,
+   activos afectados, responsable, fechas y permite abrir el detalle completo (CU4).
 ```
 
 ---
 
-## 🎓 5. Explicación desde Cero de los 6 Pilares Tecnológicos (Sin Conocimientos Previos)
+## ⚖️ 5. Matriz de Decisiones Técnicas: Por Qué Esta Opción y NO Otra
 
-> Esta sección explica cada tecnología y concepto del proyecto en lenguaje cotidiano, sin dar nada por sabido, conectando cada idea con los archivos reales del backend.
+> Esta sección responde directamente a las preguntas del tribunal (*"¿Por qué usaste X en lugar de Y?"*, Bloque A y Bloque C).
 
-### 🛡️ 5.1. Ciberseguridad, Estándar CVSS (v3.1 / v4.0) y Marco Normativo DORA
+| Área | Decisión elegida en VulnFollowUp | Alternativas descartadas | Por qué elegimos esta y no las otras |
+|---|---|---|---|
+| **Motor de Base de Datos** | **MySQL 8.4 (Docker)** en dev/prod + **H2 (`MODE=MySQL`)** en tests | PostgreSQL, MariaDB, SQLite o MongoDB (NoSQL) | El dominio tiene relaciones estrictas 1:N (`tic_providers → assets`), N:M (`vulnerability_assets`) y restricciones `CHECK` auditables: un modelo relacional 3FN es obligatorio frente a NoSQL. MySQL 8.4 con `mysql-connector-j` es estándar en 2.º DAM, y Docker evita conflictos locales con otros servicios (ej. XAMPP/MariaDB en puerto 3306). H2 en memoria ejecuta los 41+ tests en segundos sin necesitar servidor externo. |
+| **Codificación SQL** | **`SET NAMES utf8mb4;`** en `schema.sql` y `data.sql` | Confiar en el charset por defecto del cliente CLI | Al inicializar Docker o ejecutar scripts desde Windows/PowerShell, el cliente `mysql` puede usar `latin1` y corromper tildes (`validaciÃ³n`). Fijar `SET NAMES utf8mb4;` garantiza acentos y `ñ` limpios desde el primer arranque. |
+| **Acceso a Datos (AD)** | **Híbrido: Spring Data JPA + Criteria API + `JdbcTemplate` (`DashboardJdbcDao`)** | Solo JDBC manual para todo, o solo JPA sin SQL nativo | Usar solo JDBC obliga a escribir cientos de líneas de mapeo manual y gestión N:M; usar solo JPA ocultaría el conocimiento de SQL nativo. Combinar JPA (CRUD y relaciones), `Specification` (5 filtros dinámicos sin SQL Injection) y `JdbcTemplate` (agregaciones del dashboard) aprovecha lo mejor de ambos enfoques. |
+| **Integridad ORM y Precisión** | **`ddl-auto=validate`**, **`open-in-view=false`**, **`CvssVersionConverter`** y **`BigDecimal`** | `ddl-auto=update`, OSIV activo o `float`/`double` | `validate` falla al arrancar si Java y `schema.sql` divergen; `open-in-view=false` impide consultas *N+1* ocultas en capa web; `AttributeConverter` permite mantener `3.1`/`4.0` exactos frente al `CHECK` de MySQL; `BigDecimal` evita errores de redondeo binario en notas CVSS (`9.8` vs `9.8000001`). |
+| **Backend y Construcción** | **Spring Boot 3.3.4 (Java 21) + Maven Wrapper (`mvnw`)** | Node.js/Express, Python/Django o Maven instalado globalmente | Java + Spring Boot aporta tipado estático fuerte, `@Transactional` maduro, Spring Security integrado y ecosistema estándar en DAM. El wrapper `mvnw` evita que el evaluador tenga que instalar Maven. |
+| **Seguridad y Sesiones** | **HTTPS/TLS (`PKCS12`) + BCrypt (coste 10) + JWT *stateless* + RBAC en servidor** | HTTP plano, MD5/SHA-256, sesiones con cookies (`JSESSIONID`) o validar roles solo en UI | HTTP expone contraseñas y CVEs; MD5/SHA-256 sin salt son vulnerables a tablas arcoíris; las sesiones en memoria no escalan y complican conectar Web + Android. JWT en cabecera `Authorization` funciona igual en React y Kotlin, y RBAC en `SecurityConfig` impide saltarse permisos con `curl`/Postman. |
+| **Concurrencia (PSP)** | **`ExecutorService` fijo (4 hilos) + `ReentrantLock`** | `new Thread()` sin límite, `synchronized` en todo el servicio o `AtomicLong` independientes | Crear hilos sin tope agota la memoria; bloquear métodos enteros reduce concurrencia; `AtomicLong` independientes no garantizan que `totalImports` y `totalVulnerabilities` se actualicen juntos (*invariante compuesta*). `ReentrantLock` protege exactamente la sección crítica con `try/finally`. |
+| **Arquitectura Frontend (DI)** | **React 19 + TypeScript estricto + Vite 6 + 7 componentes modulares** | JavaFX/Swing, Angular pesado, JS sin tipos o `App.tsx` monolítico | React + Vite ofrece arranque instantáneo y HMR en desarrollo, con menor curva y menor tamaño de bundle que Angular; TypeScript estricto (`tsc --noEmit`) detecta errores de contrato antes de ejecutar; dividir en 7 componentes desacopla vistas, modales y estado. |
+| **Gráficos y Exportación (Sostenibilidad)** | **Gráficos SVG nativos + exportación CSV/HTML/JSON pura en cliente** | Librerías externas (Chart.js, Recharts, jsPDF) | Aplica directamente las buenas prácticas de *Sostenibilidad* (Módulo 1708): cero dependencias extra en el bundle (`~88 KB` gzip total en producción), menor transferencia de red, cero código muerto y sin vulnerabilidades de terceros. El HTML limpio es directamente imprimible a PDF desde el navegador. |
+| **Proxy de desarrollo Vite** | **Proxy `/api` → `https://localhost:8443` en `vite.config.ts` (soporte URL o `/`)** | Desactivar SSL en el backend | Desactivar SSL comprometería la seguridad del backend; el proxy de desarrollo permite trabajar fluido usando `/` si el navegador bloquea el certificado autofirmado, manteniendo intacta la opción de URL HTTPS directa. |
+| **Validación CVSS en Formulario** | **Aviso de coherencia en tiempo real no bloqueante en UI + bloqueo estricto en servidor** | Bloquear el botón enviar en el cliente sin llegar a la API | Si el botón se bloqueara en el navegador, en la defensa habría que usar `curl` aparte para enseñar el rechazo `400`. Así el usuario ve la advertencia WCAG y, si fuerza el envío, comprueba en directo el rechazo `400 Bad Request` del servidor (`CvssValidator`). |
+| **Accesibilidad UI** | **WCAG 2.1 AA: Color + Icono (`▲ ◆ ● ✓`) + Lectura sencilla (Tabla 2)** | Solo etiquetas de color (rojo/verde) | Garantiza comprensión para usuarios con daltonismo (WCAG 1.4.1) y cumple el requisito explícito del enunciado de traducir la puntuación numérica a lenguaje claro para el cliente financiero. |
+| **App Móvil (PMDM)** | **Kotlin + Jetpack Compose + `HttpsURLConnection` + `usesCleartextTraffic="false"`** | Java clásico con layouts XML o frameworks multiplataforma extra | Kotlin + Compose es el estándar moderno oficial de Android con menos código repetitivo y gestión reactiva de estado; usar `HttpsURLConnection` y `org.json` evita dependencias externas pesadas y reduce el tamaño del APK. |
+| **Organización Documental** | **Repositorio modular por directorio + `i18n` ES/EN nativo** | Repositorios separados por módulo o librerías externas de i18n | Reúne backend, web, Android, BD y entregas de todos los módulos transversales bajo una única estructura reproducible (`12.3` del enunciado) y facilita la defensa única intermodular. |
+
+---
+
+## 🎓 6. Explicación desde Cero de los 6 Pilares Tecnológicos (Sin Conocimientos Previos)
+
+> Esta sección explica cada tecnología y concepto del proyecto en lenguaje cotidiano, sin dar nada por sabido, conectando cada idea con los archivos reales del repositorio.
+
+### 🛡️ 6.1. Ciberseguridad, Estándar CVSS (v3.1 / v4.0) y Marco Normativo DORA
 
 #### La analogía: el taller de mantenimiento de un banco
 Imagina un banco enorme que tiene cientos de puertas, cajas fuertes, cajeros y aplicaciones web. Cada día aparecen **grietas o fallos de seguridad** en programas que usa el banco (una cerradura defectuosa, una ventana mal cerrada). A cada uno de esos fallos de software se le llama **vulnerabilidad**.
 
 - **CVE (*Common Vulnerabilities and Exposures*):** es como el **DNI internacional** de un fallo famoso. En vez de decir *"ese fallo grave que salió en 2021 en el programa Log4j"*, todo el mundo lo llama **`CVE-2021-44228`**. Cuando el fallo es propio de nuestra empresa y no está en internet, le ponemos nuestro código interno (por ejemplo `VFU-2026-001`).
 - **CVSS (v3.1 y v4.0):** imagina que tienes 200 grietas en el edificio y solo 2 técnicos. ¿Cuál arreglas primero? **CVSS** es el **termómetro oficial** (de `0.0` a `10.0`) que mide lo grave que es un fallo:
-  - `0.0` → **NINGUNA** (solo un aviso).
-  - `0.1 a 3.9` → **BAJA** (un rasguño).
-  - `4.0 a 6.9` → **MEDIA** (molesto, pero difícil de aprovechar).
-  - `7.0 a 8.9` → **ALTA** (peligroso, hay que correr).
-  - `9.0 a 10.0` → **CRÍTICA** (emergencia total, alguien podría entrar desde internet sin contraseña).
-  - Además de la nota, CVSS incluye una **fórmula de letras llamada vector** (por ejemplo `CVSS:3.1/AV:N/AC:L/...`) que resume en una línea cómo se ataca el fallo (*¿desde internet?, ¿hace falta contraseña?, ¿roba datos?*). La versión **4.0** es la actualización más moderna de la **3.1**, y nuestra aplicación entiende y valida las dos mediante [`CvssValidator`](./backend/src/main/java/es/nebrija/vulnfollowup/service/validation/CvssValidator.java).
-- **DORA (Reglamento Europeo 2022/2554):** es una **ley de la Unión Europea** para bancos y empresas financieras. Les dice: *"No basta con arreglar fallos; tienes que poder **demostrarle a un inspector** cuándo encontraste cada fallo, quién lo arregló, qué prueba dejó escrita y qué empresas externas (**proveedores TIC**, como tu empresa de alojamiento en la nube) podrían ponerte en peligro si tienen contratos caducados o fallos graves sin arreglar."*
-- **Ciclo de remediación:** es la "vida" de un fallo desde que entra hasta que se cierra:  
-  `ABIERTA` (recién detectada) → `PENDIENTE_REMEDIACION` (ya estamos trabajando en arreglarla) → `RESUELTA` (parche aplicado) → `CERRADA` (comprobado y archivado).
+  - `0.0` → **NINGUNA** (*No supone riesgo técnico*).
+  - `0.1 a 3.9` → **BAJA** (*Riesgo limitado; se planifica su corrección*).
+  - `4.0 a 6.9` → **MEDIA** (*Debe corregirse en un plazo razonable*).
+  - `7.0 a 8.9` → **ALTA** (*Requiere atención prioritaria*).
+  - `9.0 a 10.0` → **CRÍTICA** (*Requiere actuación inmediata*).
+  - Además de la nota, CVSS incluye una **fórmula de letras llamada vector** (por ejemplo `CVSS:3.1/AV:N/AC:L/...`) que resume en una línea cómo se ataca el fallo (*¿desde internet?, ¿hace falta contraseña?, ¿roba datos?*). Nuestra aplicación entiende y valida las versiones **3.1** y **4.0** mediante [`CvssValidator`](./backend/src/main/java/es/nebrija/vulnfollowup/service/validation/CvssValidator.java).
+- **DORA (Reglamento Europeo 2022/2554):** es una **ley de la Unión Europea** para bancos y empresas financieras. Les exige poder **demostrarle a un inspector** cuándo encontraron cada fallo, quién lo arregló, qué evidencia dejó escrita y qué empresas externas (**proveedores TIC**, como tu proveedor de nube) están en riesgo por contratos caducados o fallos críticos sin resolver.
+- **Ciclo de remediación:** `ABIERTA` → `PENDIENTE_REMEDIACION` → `RESUELTA` → `CERRADA`.
 
-> **En una frase:** *VulnFollowUp es el cuaderno de control inteligente que ayuda a un banco a saber qué fallos tiene, cuáles son más graves (CVSS), qué empresas externas se ven afectadas y dejar pruebas de todo para cumplir la ley europea DORA.*
+> **En una frase:** *VulnFollowUp es el cuaderno de control inteligente que ayuda a un banco a saber qué fallos tiene, cuáles son más graves (CVSS), qué proveedores externos se ven afectados y dejar pruebas auditables de todo para cumplir la ley europea DORA.*
 
 ---
 
-### 🗄️ 5.2. Acceso a Datos, SQL, JPA / Hibernate y JDBC
+### 🗄️ 6.2. Acceso a Datos, SQL, JPA / Hibernate y JDBC
 
 #### La analogía: el almacén y los traductores
-Cuando cierras un programa en Java, todo lo que estaba en la memoria RAM desaparece. Para que los datos no se pierdan, los guardamos en una **Base de Datos** (**MySQL**), que es como un archivo gigante lleno de hojas de Excel muy estrictas llamadas **tablas** (`users`, `assets`, `vulnerabilities`, `tic_providers`, etc., definidas en [`database/schema.sql`](./database/schema.sql)).
+Cuando cierras un programa en Java, la memoria RAM se borra. Por eso guardamos todo en **MySQL 8.4** dentro de tablas (`users`, `assets`, `vulnerabilities`, `tic_providers`, etc., definidas en [`database/schema.sql`](./database/schema.sql)).
 
-- **SQL** es el idioma que entiende la base de datos (*"dame todas las filas de `vulnerabilities` donde el estado sea `ABIERTA`"*).
-- **Normalización (3FN) y relaciones:** en vez de escribir el teléfono y contrato de `HostingSur S.L.` repetido en 50 servidores distintos (si cambia el teléfono tendrías que cambiarlo en 50 sitios), guardas `HostingSur S.L.` **una sola vez** en `tic_providers` y en cada servidor solo pones un número que apunta a él (**clave foránea / FK**). Y si un fallo afecta a varios servidores y un servidor tiene varios fallos (**relación muchos a muchos, N:M**), creas una tabla puente (`vulnerability_assets`) que solo guarda parejas *"fallo X ↔ servidor Y"*.
-
-#### ¿Por qué existen JPA / Hibernate y JDBC?
-Java piensa en **objetos** (un objeto `Vulnerability` con su lista de `Asset`). MySQL piensa en **tablas y filas**. Alguien tiene que traducir entre los dos mundos:
-
-1. **JDBC (`JdbcTemplate`):** es hablar **SQL a pelo** directamente con la base de datos. Es súper rápido y directo, perfecto para resúmenes numéricos (como contar cuántos fallos hay por gravedad en [`DashboardJdbcDao`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDao.java)), pero si lo usaras para todo tendrías que escribir a mano cientos de líneas aburridas convirtiendo cada columna SQL en un objeto Java.
-2. **JPA / Hibernate (ORM = *Object-Relational Mapping*):** es un **traductor automático**. Tú escribes una clase Java normal (llamada **Entidad**, como [`Vulnerability.java`](./backend/src/main/java/es/nebrija/vulnfollowup/model/entity/Vulnerability.java)) y le pegas pegatinas llamadas **anotaciones** (`@Entity`, `@Table`, `@Column`, `@ManyToMany`). Hibernate lee esas pegatinas y escribe el SQL por ti automáticamente.
-   - **Repositorios (Spring Data JPA):** son tus ayudantes de almacén. Solo escribes el nombre del método en inglés (por ejemplo `findByCveId("CVE-2024-3094")`) y Spring fabrica la consulta SQL solo.
-   - **Criteria API (`VulnerabilitySpecification`):** es un "constructor de filtros con piezas de Lego". Si el usuario solo marca "gravedad CRÍTICA", añade solo ese filtro; si marca además "activo 1" y "nota entre 8 y 10", junta todas las piezas de forma segura para que nadie pueda colar código malicioso (**inyección SQL**).
-   - **Transacciones (`@Transactional` y *Rollback*):** imagina una transferencia bancaria: quitas 100 € de la cuenta A y los pones en la cuenta B. Si se va la luz a mitad, no puede desaparecer el dinero: **o se hace todo, o no se hace nada**. Eso es una transacción. Cuando [`VulnerabilityImportService`](./backend/src/main/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportService.java) importa un archivo con 20 vulnerabilidades y la número 18 tiene un error, el **rollback** deshace automáticamente las 17 anteriores para que la base de datos nunca quede "a medias".
-
-> **En una frase:** *Usamos JPA/Hibernate como traductor automático para guardar y buscar objetos Java en MySQL con transacciones seguras, y usamos JDBC puro donde necesitamos cuentas matemáticas ultrarrápidas para el panel de resumen.*
+- **Normalización (3FN) y relaciones:** en vez de repetir el contrato de `HostingSur S.L.` en cada servidor, lo guardamos **una sola vez** en `tic_providers` y los servidores apuntan a él por clave foránea (**FK**). Cuando un fallo afecta a varios activos y viceversa (**N:M**), usamos la tabla puente `vulnerability_assets`.
+- **JDBC (`JdbcTemplate`):** habla **SQL nativo** directo con la BD. Ideal para las métricas agregadas en [`DashboardJdbcDao`](./backend/src/main/java/es/nebrija/vulnfollowup/repository/jdbc/DashboardJdbcDao.java).
+- **JPA / Hibernate (ORM):** traduce automáticamente clases Java (`@Entity`) a tablas SQL.
+  - **Criteria API (`VulnerabilitySpecification`):** combina hasta 5 filtros opcionales de forma segura y parametrizada contra **inyección SQL**.
+  - **Transacciones (`@Transactional` y *Rollback*):** en [`VulnerabilityImportService`](./backend/src/main/java/es/nebrija/vulnfollowup/service/importer/VulnerabilityImportService.java), si al importar 20 vulnerabilidades falla una, el *rollback* deshace toda la carga para no dejar la BD a medias.
 
 ---
 
-### 🌐 5.3. API REST, DTOs y Códigos HTTP
+### 🌐 6.3. API REST, DTOs y Códigos HTTP
 
-#### La analogía: el camarero de un restaurante
-Nuestro **Backend** (Spring Boot en Java) es la **cocina**. La **Web** (React en `desktop-client/`) y la **App Android** (Kotlin en `android-app/`) son los **clientes sentados en las mesas**. Los clientes nunca entran en la cocina ni tocan la nevera (MySQL): hablan con el camarero usando pedidos estándar.
-
-- **API REST:** es la **carta del restaurante** y las reglas para pedir por internet usando direcciones web (**URLs**) y 4 verbos principales (**métodos HTTP**):
-  - **`GET`** = *«Enséñame esto»* (solo leer, ej. `GET /api/vulnerabilities`).
-  - **`POST`** = *«Crea algo nuevo»* (ej. `POST /api/assets` para registrar un servidor).
-  - **`PUT`** = *«Reemplaza/actualiza esto entero»* (ej. `PUT /api/assets/1`).
-  - **`PATCH`** = *«Cambia solo un trocito concreto»* (ej. `PATCH /api/vulnerabilities/1/status` para cambiar solo el estado y dejar una nota).
-- **JSON:** es el idioma ligero de texto con llaves `{ "cveId": "CVE-2024-3094", "baseScore": 10.0 }` en el que viajan los pedidos y respuestas entre el servidor, la web y Android.
-- **DTO (*Data Transfer Object*):** son **bandejas limpias** que el camarero lleva a la mesa. ¿Por qué no llevamos directamente la olla de la cocina (la entidad `User` de la base de datos) a la mesa?
-  1. Porque la entidad `User` tiene dentro la contraseña cifrada (`passwordHash`), y ¡jamás queremos enviarla por internet!
-  2. Porque en la bandeja de entrada (`RequestDto`) ponemos reglas automáticas (`@Valid`, `@NotBlank`: *"no aceptes un cambio de estado si el comentario viene vacío"*).
-- **Códigos de estado HTTP:** son los números de 3 cifras con los que el servidor responde al instante qué ha pasado (centralizados en [`GlobalExceptionHandler`](./backend/src/main/java/es/nebrija/vulnfollowup/web/advice/GlobalExceptionHandler.java)):
-  - **`200 OK`**: todo salió bien.
-  - **`201 Created`**: he creado el nuevo registro que pediste.
-  - **`202 Accepted`**: he recibido tu tarea pesada y la estoy haciendo en segundo plano, ya te aviso.
-  - **`400 Bad Request`**: *culpa tuya*, me mandaste datos mal escritos o incompletos (ej. una nota CVSS `9.8` con etiqueta `BAJA`).
-  - **`401 Unauthorized`**: *¿quién eres?* No has iniciado sesión o tu pase caducó.
-  - **`403 Forbidden`**: *sé quién eres, pero aquí no puedes pasar* (ej. un usuario solo-lectura intentando crear un servidor).
-  - **`404 Not Found`**: lo que buscas no existe (ej. vulnerabilidad `#999`).
-  - **`409 Conflict`**: ya existe otro igual (ej. dos servidores con el mismo nombre).
-
-> **En una frase:** *La API REST permite que la web y el móvil pidan datos al servidor en JSON mediante URLs claras, usando DTOs como bandejas seguras y códigos HTTP numéricos para indicar éxito o error.*
+Nuestro **Backend** (Spring Boot en `https://localhost:8443`) es la **cocina**. La **Web SPA** (`desktop-client/`) y la **App Android** (`android-app/`) son las **mesas**. Ningún cliente accede a la base de datos: hablan con la API en **JSON** usando verbos HTTP (`GET` leer, `POST` crear, `PUT` actualizar entero, `PATCH` cambiar estado con evidencia) y bandejas seguras (**DTOs**) que nunca filtran `passwordHash`. Ante cualquier fallo, [`GlobalExceptionHandler`](./backend/src/main/java/es/nebrija/vulnfollowup/web/advice/GlobalExceptionHandler.java) devuelve `400`, `401`, `403`, `404` o `409`.
 
 ---
 
-### 🔐 5.4. Seguridad, HTTPS/SSL, BCrypt, JWT, RBAC y CORS
+### 🔐 6.4. Seguridad, HTTPS/SSL, BCrypt, JWT, RBAC y CORS
 
-#### La analogía: un edificio de oficinas con túnel blindado y tarjetas de acceso
-Imagina que mandas tu contraseña y los fallos secretos de un banco por internet. Sin protección, cualquiera conectado al mismo Wi-Fi podría leerlo como una postal sin sobre.
-
-1. **HTTPS / SSL (TLS) y el certificado `.p12`:** es meter todas las cartas dentro de un **túnel blindado e indescifrable** antes de que salgan de tu móvil o navegador hasta el servidor (`https://localhost:8443`). El archivo **keystore `.p12`** (que generamos en local con `keytool` y **jamás subimos a GitHub**) contiene la llave privada del servidor que hace posible ese cifrado.
-2. **BCrypt (contraseñas hasheadas):** en la base de datos **nunca** guardamos `"Admin1234!"`. La pasamos por una trituradora matemática unidireccional (**BCrypt**) que la convierte en algo como `$2a$10$48aSwVyb...`. Nadie puede deshacerla para leer la contraseña original; cuando el usuario inicia sesión, trituramos lo que teclea y comprobamos si encaja.
-3. **JWT (*JSON Web Token*):** cuando haces login (`POST /api/auth/login`) con usuario y contraseña correctos, el portero del edificio te entrega una **pulsera o tarjeta VIP firmada con un sello imposible de falsificar** (válida durante 1 hora, generada en [`JwtService`](./backend/src/main/java/es/nebrija/vulnfollowup/security/JwtService.java)). En cada petición siguiente (desde la web o desde Android), enseñas tu tarjeta en la cabecera `Authorization: Bearer <token>`. El servidor mira el sello con su clave secreta: si es auténtica y no ha caducado, te deja pasar **sin tener que recordar sesiones en memoria** (*stateless*).
-4. **RBAC (*Role-Based Access Control*):** tu tarjeta VIP lleva escrito tu **rol**, y el servidor en [`SecurityConfig`](./backend/src/main/java/es/nebrija/vulnfollowup/security/SecurityConfig.java) (nunca solo el diseño de la pantalla) decide qué puertas puedes abrir:
-   - **`VIEWER`** (invitado / auditor): puede **mirar** todo (`GET`), pero si intenta tocar o crear algo (`POST`/`PUT`/`PATCH`) la puerta se cierra con un **`403 Forbidden`**.
-   - **`ANALYST`** (técnico de seguridad): puede ver todo, crear/editar activos y vulnerabilidades, cambiar estados con evidencias y lanzar importaciones, pero **no** puede dar de alta ni modificar proveedores TIC (`403`).
-   - **`ADMIN`** (jefe de seguridad): tiene acceso completo, incluida la gestión de proveedores TIC (`POST`/`PUT /api/providers`).
-5. **CORS:** es la lista de direcciones web amigas (ej. la SPA React en `http://localhost:5173`) a las que el navegador permite hablar con tu servidor, bloqueando que una web maliciosa cualquiera haga peticiones escondidas en tu nombre.
-
-> **En una frase:** *HTTPS cifra el cable, BCrypt protege las contraseñas en disco, JWT es la tarjeta VIP firmada que demuestra quién eres en cada petición y RBAC comprueba en el servidor si tu rol tiene permiso para esa acción.*
+1. **HTTPS / TLS (`.p12`):** cifra toda la comunicación en tránsito (puerto `8443` en backend y `usesCleartextTraffic="false"` en Android).
+2. **BCrypt:** almacena hashes irreversibles con *salt*, nunca contraseñas en texto claro.
+3. **JWT (*stateless*):** al hacer login (`POST /api/auth/login`), [`JwtService`](./backend/src/main/java/es/nebrija/vulnfollowup/security/JwtService.java) firma un pase de 1 hora (`HMAC-SHA`) que los clientes envían en `Authorization: Bearer <token>`.
+4. **RBAC en servidor:** [`SecurityConfig`](./backend/src/main/java/es/nebrija/vulnfollowup/security/SecurityConfig.java) comprueba siempre el rol (`VIEWER` solo lectura, `ANALYST` operativa y remediación, `ADMIN` además proveedores TIC).
+5. **CORS:** autoriza solo orígenes conocidos (`http://localhost:5173`, etc.).
 
 ---
 
-### ⚡ 5.5. Concurrencia — PSP (`ExecutorService`, Condición de carrera y `ReentrantLock`)
+### ⚡ 6.5. Concurrencia — PSP (`ExecutorService`, Condición de carrera y `ReentrantLock`)
 
-#### La analogía: las cajas de un supermercado y el baño con pestillo
-Imagina un supermercado con un único cajero. Si alguien llega con un carro de 500 productos (importar un archivo gigante o calcular un informe pesado), toda la cola de clientes que solo venía a comprar una barra de pan se queda congelada esperando.
-
-1. **Hilos y `ExecutorService`:** en lugar de bloquear al servidor web, tenemos un **equipo fijo de 4 trabajadores en la trastienda** (`Executors.newFixedThreadPool(4)` en [`ConcurrencyConfig`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyConfig.java), llamados `vulnfollowup-worker-1` a `4`). Cuando alguien pide importar un JSON pesado en `POST /api/jobs/import`:
-   - El servidor le da inmediatamente un **ticket con código** (`jobId`) y responde **`202 Accepted`** (*"ya lo estoy haciendo atrás"*).
-   - Uno de los 4 trabajadores lo procesa en paralelo mientras la web sigue rápida y fluida, y el usuario puede preguntar en `GET /api/jobs/{jobId}` si va en `PENDING`, `RUNNING`, `COMPLETED` o `FAILED`.
-   - ¿Por qué un equipo fijo de 4 y no contratar un trabajador nuevo por cada cliente (`new Thread()`)? Porque si llegan 10.000 peticiones a la vez, crear 10.000 hilos colapsaría la memoria del ordenador.
-2. **Condición de carrera (*Race Condition*) y pérdida de actualizaciones:** ahora imagina que 2 trabajadores comparten una pizarra donde apuntan el total de importaciones hechas hoy (ahora pone `5`):
-   - El Trabajador A lee `5`.
-   - En el mismo microsegundo, el Trabajador B también lee `5`.
-   - El Trabajador A suma 1 y escribe `6`.
-   - El Trabajador B suma 1 sobre el `5` que había leído y también escribe `6`.
-   - ¡Se hicieron **2** importaciones pero la pizarra pone `6` en vez de `7`! Se ha **perdido una actualización**.
-3. **`ReentrantLock` (el pestillo del baño):** para evitarlo, ponemos un **cerrojo** (`ReentrantLock`) alrededor de la pizarra en [`ConcurrentMetricsRegistry`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrentMetricsRegistry.java). Antes de leer o escribir en las métricas, el trabajador echa el pestillo (`lock.lock()`), actualiza los contadores y la hora, y **siempre** abre el pestillo al salir dentro de un bloque `finally` (`lock.unlock()`), incluso si ocurre un error. Así ningún otro trabajador entra a medias y el resultado es siempre exacto al 100 %.
-
-> **En una frase:** *`ExecutorService` delega tareas pesadas a 4 trabajadores en segundo plano para no congelar la app, y `ReentrantLock` pone un pestillo para que varios trabajadores nunca se pisen al actualizar datos compartidos.*
+1. **`ExecutorService` (4 hilos):** [`ConcurrencyConfig`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyConfig.java) delega importaciones e informes pesados a trabajadores en segundo plano (`202 Accepted` + `jobId`) sin bloquear el servidor web.
+2. **Condición de carrera y `ReentrantLock`:** si dos hilos incrementan un contador a la vez sin sincronización, se pierden actualizaciones. [`ConcurrentMetricsRegistry`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrentMetricsRegistry.java) protege las métricas compartidas con un `ReentrantLock` liberado siempre en `finally`, demostrado en [`ConcurrencyRaceConditionTest`](./backend/src/test/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyRaceConditionTest.java).
 
 ---
 
-### 🧪 5.6. Pruebas Automatizadas (JUnit, H2, MockMvc y Postman)
+### 🧪 6.6. Pruebas Automatizadas (Backend, Web, Android y Postman)
 
-#### La analogía: el simulador de vuelo y las pruebas de choque de un coche
-Antes de entregar un coche, el fabricante no solo dice *"arranca bien en mi garaje"*: pasa pruebas automáticas de frenos, airbags y colisión cada vez que cambia una pieza. En software hacemos lo mismo ejecutando un solo comando (`.\mvnw.cmd test`), que lanza **41 pruebas automáticas** en menos de 1 minuto:
-
-1. **Pruebas unitarias (JUnit 5 + Mockito):** prueban **una sola pieza aislada** (ej. [`VulnerabilityServiceTest`](./backend/src/test/java/es/nebrija/vulnfollowup/service/VulnerabilityServiceTest.java) o [`ConcurrencyRaceConditionTest`](./backend/src/test/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyRaceConditionTest.java)). Son rapidísimas porque no arrancan ni servidor ni base de datos. Con `ConcurrencyRaceConditionTest` demostramos de verdad que 8 hilos chocando sin pestillo pierden cuentas (`< 16.000`), y con `ReentrantLock` dan exactamente `16.000`.
-2. **Pruebas de base de datos en memoria (H2 + `@DataJpaTest`):** en lugar de ensuciar un MySQL real, creamos una **base de datos de usar y tirar en la memoria RAM (H2)** que nace al empezar el test y desaparece al terminar. Ahí comprobamos los filtros Criteria API ([`VulnerabilityRepositoryTest`](./backend/src/test/java/es/nebrija/vulnfollowup/repository/VulnerabilityRepositoryTest.java)) y que `database/schema.sql` encaja columna por columna con nuestras clases Java ([`SchemaValidationTest`](./backend/src/test/java/es/nebrija/vulnfollowup/database/SchemaValidationTest.java)).
-3. **Pruebas de integración web (`MockMvc` + `@SpringBootTest`):** simulan un navegador o un móvil real enviando peticiones HTTP `POST /api/auth/login`, `GET /api/vulnerabilities`, `POST /api/jobs/import`… Comprueban que sin token sale `401`, que un `VIEWER` recibe `403`, que un archivo JSON roto hace **rollback** real y que se escriben los registros en `audit_logs` ([`ApiSecurityAndEndpointsIntegrationTest`](./backend/src/test/java/es/nebrija/vulnfollowup/web/ApiSecurityAndEndpointsIntegrationTest.java), [`AsyncJobsIntegrationTest`](./backend/src/test/java/es/nebrija/vulnfollowup/web/AsyncJobsIntegrationTest.java) y [`TicProviderControllerTest`](./backend/src/test/java/es/nebrija/vulnfollowup/controller/TicProviderControllerTest.java)).
-4. **Postman (`backend/tests/*.json`):** es una herramienta visual donde ya dejamos guardada una lista de peticiones reales contra `https://localhost:8443` con comprobaciones automáticas en verde, para que el profesor o cualquier compañero pueda pulsar *Run* y ver todo el sistema funcionando en vivo.
-
-> **En una frase:** *Las pruebas automatizadas son robots que prueban cada pieza del backend, la base de datos, los permisos de seguridad y la concurrencia cada vez que cambiamos código, garantizando que nada se ha roto.*
+Cada capa cuenta con su propia batería reproducible sin tocar datos reales de producción:
+1. **Backend (`.\mvnw.cmd test`):** unitarios (Mockito/JUnit 5), `@DataJpaTest` con H2 en memoria (`SchemaValidationTest`, `VulnerabilityRepositoryTest`), integración HTTP `MockMvc` (`ApiSecurityAndEndpointsIntegrationTest`, `AsyncJobsIntegrationTest`, `TicProviderControllerTest`) y prueba de concurrencia.
+2. **Frontend (`npm test` + `npm run build`):** validación nativa con `node --test` en [`api.test.mjs`](./desktop-client/src/api.test.mjs) y compilación estricta TypeScript + Vite.
+3. **Android (`ApiClientTest.kt`):** pruebas unitarias en JVM del cliente HTTP y mapeo JSON.
+4. **Postman (`backend/tests/`):** colección automatizada lista para demostrar en vivo contra `https://localhost:8443`.
 
 ---
 
-### 🔗 5.7. Cómo encajan las 6 piezas juntas en una sola historia
+## 📚 7. Glosario Extendido de VulnFollowUp
 
-Cuando el analista **Diego** abre la app en su móvil o en la web y marca una vulnerabilidad crítica como **Resuelta**:
-1. El móvil envía un **JSON** por un túnel cifrado **HTTPS** a la **API REST** (`PATCH /api/vulnerabilities/1/status`) llevando su tarjeta VIP **JWT** en la cabecera.
-2. **Spring Security** verifica la firma del JWT, comprueba mediante **RBAC** que su rol `ANALYST` tiene permiso (si fuera `VIEWER`, devolvería `403`) y extrae su identidad del token.
-3. El controlador valida el **DTO** (`@Valid`) para comprobar que el comentario de evidencia no viene vacío (si estuviera vacío, devolvería `400`).
-4. El servicio abre una **transacción** con **JPA/Hibernate**, cambia el estado en **MySQL**, guarda la evidencia y registra el evento en `audit_logs` para cumplir la ley **DORA** (todo o nada).
-5. Si además lanza una importación masiva o un informe, **`ExecutorService`** la procesa en segundo plano devolviendo `202 Accepted` y actualiza las métricas compartidas protegido por **`ReentrantLock`**.
-6. Y nuestras **41 pruebas automatizadas** + la colección **Postman** demuestran en cualquier ordenador que todo ese circuito funciona sin fallos.
+### 7.1. Git, Maven y Entorno de Proyecto
+- **`.gitkeep`**: archivo vacío convencional para que Git versione directorios inicialmente vacíos.
+- **`.gitignore`**: excluye de Git compilados (`target/`, `dist/`), dependencias (`node_modules/`), archivos de IDE y secretos (`.env`, `*.p12`, `*.key`).
+- **`.env` / `.env.example`**: patrón de variables externalizadas; `.env` guarda ajustes locales (ignorado por Git) y `.env.example` es la plantilla versionada sin secretos.
+- **Conventional Commits**: estándar de mensajes (`feat(...)`, `fix(...)`, `docs(...)`) para trazabilidad limpia del historial.
+- **`git rebase`**: reaplica commits locales encima de nuevos commits remotos (`origin/main`) manteniendo un historial lineal.
+- **Maven (`pom.xml`) y Maven Wrapper (`mvnw` / `mvnw.cmd`)**: gestor de compilación Java con versión fijada en wrapper para no depender de instalación previa.
 
----
+### 7.2. Bases de Datos Relacionales y SQL
+- **DDL / DML**: definición de estructura (`CREATE TABLE`, `CHECK`, `FOREIGN KEY`) frente a manipulación de datos (`SELECT`, `INSERT IGNORE`, `UPDATE`).
+- **3FN (Tercera Forma Normal)**: cada atributo depende solo de la clave primaria, evitando duplicidad (ej. separar `tic_providers` de `assets`).
+- **Políticas `ON DELETE`**: `RESTRICT` (impide borrar padre con hijos), `CASCADE` (borra dependientes) y `SET NULL` (desvincula sin borrar historial).
+- **Idempotencia**: ejecutar una operación varias veces produce el mismo resultado sin duplicados (`CREATE TABLE IF NOT EXISTS`, `INSERT IGNORE INTO`, importador JSON).
+- **HikariCP y H2 (`MODE=MySQL`)**: pool JDBC de alto rendimiento en producción y BD en memoria RAM para tests.
 
-## 📚 6. Glosario Extendido de VulnFollowUp
+### 7.3. Java, Spring Boot, JPA / Hibernate y Acceso a Datos
+- **ORM / JPA / Hibernate**: mapeo objeto-tabla (`@Entity`, `@Table`, `@ManyToMany`).
+- **`AttributeConverter` (`@Converter(autoApply = true)`)**: traduce entre `CvssVersion.V3_1` y `"3.1"` en SQL.
+- **`open-in-view=false` (OSIV)** y **`FetchType.LAZY`**: evitan consultas *N+1* ocultas y obligan a mapear DTOs dentro de `@Transactional`.
+- **Criteria API (`Specification`) y `JdbcTemplate`**: consultas dinámicas seguras contra SQL Injection frente a SQL nativo rápido para métricas.
+- **`@Transactional` (`rollbackFor = Exception.class`)**: garantiza atomicidad (todo o nada).
+- **`record` y `BigDecimal`**: DTOs inmutables y precisión decimal exacta para puntuaciones CVSS.
 
-### 6.1. Git, Maven y Entorno de Proyecto
-- **`.gitkeep`**: archivo vacío convencional para obligar a Git a versionar directorios inicialmente vacíos.
-- **`.gitignore`**: archivo de reglas que excluye de Git compilados (`target/`), dependencias (`node_modules/`), archivos locales de IDE y secretos (`.env`, `*.p12`, `*.key`).
-- **`.env` / `.env.example`**: patrón de variables de entorno externalizadas; `.env` guarda valores reales locales (ignorado por Git) y `.env.example` es la plantilla versionada sin secretos.
-- **Conventional Commits**: estándar de mensajes de commit (`feat(...)`, `fix(...)`, `docs(...)`) que facilita la trazabilidad y genera historial legible; `Closes #10` cierra automáticamente la issue en GitHub al hacer push a `main`.
-- **`git rebase`**: reaplica tus commits locales encima de los nuevos commits de `origin/main`, manteniendo un historial lineal y limpio sin commits de *merge* innecesarios.
-- **Maven (`pom.xml`)**: gestor de compilación y dependencias Java. El `<parent>` (`spring-boot-starter-parent`) actúa como **BOM (*Bill of Materials*)**, fijando versiones compatibles de todas las librerías.
-- **Maven `<scope>`**: controla en qué fase está disponible una dependencia (`compile` por defecto; `runtime` solo al ejecutar, ej. `mysql-connector-j` y `jjwt-impl`; `test` solo en pruebas, ej. `h2` y `spring-security-test`).
-- **Maven Wrapper (`mvnw` / `mvnw.cmd`)**: scripts versionados que descargan y ejecutan la versión exacta de Maven sin exigir instalarla en el ordenador del evaluador.
+### 7.4. Seguridad, HTTPS/SSL, JWT y RBAC
+- **HTTPS / TLS / `PKCS12` (`.p12`) / SAN**: cifrado en tránsito con certificado local validado para `localhost` y `127.0.0.1`.
+- **BCrypt**: hash unidireccional lento con *salt* aleatorio para contraseñas.
+- **JWT (*JSON Web Token*)**: token firmado (`header.payload.signature`) con `HMAC-SHA` para autenticación *stateless*.
+- **RBAC, CORS, CSRF y Mass Assignment**: autorización por rol en servidor, control de orígenes del navegador, desactivación segura de CSRF sin cookies y protección mediante DTOs.
 
-### 6.2. Bases de Datos Relacionales y SQL
-- **DDL (*Data Definition Language*)**: sentencias que definen la estructura de la BD (`CREATE TABLE`, `ALTER TABLE`, `CREATE INDEX`, `CONSTRAINT`).
-- **DML (*Data Manipulation Language*)**: sentencias que leen o modifican filas (`SELECT`, `INSERT`, `INSERT IGNORE`, `UPDATE`, `DELETE`).
-- **3FN (Tercera Forma Normal)**: nivel de normalización donde cada columna depende únicamente de la clave primaria, eliminando duplicación de datos (ej. separar `tic_providers` de `assets`).
-- **Clave subrogada (`BIGINT AUTO_INCREMENT`)**: identificador numérico artificial sin significado de negocio que sirve como `PRIMARY KEY` estable.
-- **Clave compuesta (`PRIMARY KEY (vulnerability_id, asset_id)`)**: clave primaria formada por dos columnas que impide pares duplicados en tablas puente N:M.
-- **Integridad referencial (`FOREIGN KEY`) y políticas `ON DELETE`**:
-  - `ON DELETE RESTRICT`: prohíbe borrar el padre si existen hijos (usado en `tic_providers → assets` y `users → remediation_comments`).
-  - `ON DELETE CASCADE`: borra automáticamente los hijos dependientes (usado en `vulnerabilities → cvss_assessments`, `remediation_comments` y `vulnerability_assets`).
-  - `ON DELETE SET NULL`: deja la FK a `NULL` sin borrar la fila hija (usado en `users → vulnerabilities.assigned_to_user_id` y `audit_logs`).
-- **Restricción `CHECK`**: validación a nivel de motor SQL que rechaza valores fuera de dominio (roles, estados, `base_score` entre `0.0` y `10.0`).
-- **Idempotencia**: propiedad por la que ejecutar una operación varias veces produce el mismo resultado sin errores ni duplicados (`CREATE TABLE IF NOT EXISTS`, `INSERT IGNORE INTO`, importador omitiendo CVEs existentes).
-- **Índice (`CREATE INDEX`)**: estructura de búsqueda (B-Tree) que acelera `WHERE`, `JOIN` y `GROUP BY` a costa de un pequeño sobrecoste en escrituras.
-- **HikariCP**: pool de conexiones JDBC de alto rendimiento que mantiene conexiones abiertas reutilizables en lugar de reconectar en cada petición.
-- **H2 (`MODE=MySQL`)**: base de datos SQL embebida en memoria RAM usada en pruebas automatizadas para aislar y acelerar los tests sin depender de un servidor MySQL levantado.
+### 7.5. API REST, DTOs y Códigos HTTP
+- **DTO + Bean Validation (`@Valid`) + `@RestControllerAdvice`**: contratos HTTP desacoplados con validación automática y respuestas de error homogéneas (`200`, `201`, `202`, `400`, `401`, `403`, `404`, `409`).
 
-### 6.3. Java, Spring Boot, JPA / Hibernate y Acceso a Datos
-- **ORM (*Object-Relational Mapping*) / JPA / Hibernate**: JPA (`jakarta.persistence`) es la especificación estándar de mapeo objeto-tabla en Java; Hibernate 6 es su implementación.
-- **`@Entity` / `@Table` / `@Column`**: marcan una clase Java como tabla relacional y mapean cada atributo a su columna, longitud, nulabilidad y unicidad.
-- **`AttributeConverter` (`@Converter(autoApply = true)`)**: traductor automático de JPA entre un tipo Java (`CvssVersion.V3_1`) y su valor SQL (`"3.1"`), usado cuando `@Enumerated(EnumType.STRING)` no coincide con el texto permitido en BD.
-- **`@PrePersist` / `@PreUpdate`**: métodos *callback* que JPA ejecuta justo antes de insertar o actualizar una entidad.
-- **`FetchType.LAZY` vs `FetchType.EAGER`**: `LAZY` carga relaciones bajo demanda (recomendado para evitar consultas masivas); `EAGER` las carga siempre inmediatamente.
-- **`open-in-view=false` (OSIV)**: desactiva mantener abierta la sesión de Hibernate hasta el final de la respuesta HTTP; evita problemas *N+1* ocultos y obliga a mapear DTOs dentro de `@Transactional`.
-- **`LazyInitializationException`**: error lanzado si intentas leer una colección `LAZY` fuera de una transacción activa (evitado mapeando a DTOs dentro del servicio).
-- **Problema *N+1***: patrón ineficiente donde 1 consulta trae N padres y luego se lanzan N consultas extra para cargar los hijos de cada uno.
-- **Spring Data JPA (`JpaRepository`)**: genera automáticamente las implementaciones CRUD y traduce nombres de métodos (*Derived Queries*, ej. `findByCveId`) a SQL.
-- **JPQL (*Jakarta Persistence Query Language*)**: lenguaje de consulta orientado a clases y atributos Java (ej. `SELECT v.status, COUNT(v) FROM Vulnerability v GROUP BY v.status`), independiente del motor SQL.
-- **Criteria API y `Specification` (`JpaSpecificationExecutor`)**: API tipada para construir `WHERE` y `JOIN` dinámicos en tiempo de ejecución usando parámetros preparados (`?`), haciendo imposible la **inyección SQL**.
-- **DAO JDBC (`JdbcTemplate`)**: acceso directo a SQL nativo con mapeo ligero sin pasar por Hibernate, ideal para métricas agregadas (`DashboardJdbcDao`).
-- **`@Transactional` y ACID**: envuelve un método en una transacción atómica (todo o nada). `readOnly = true` optimiza lecturas desactivando el *dirty checking* de Hibernate; ante `RuntimeException` (o `rollbackFor = Exception.class`), Spring ejecuta **rollback** automático.
-- **Self-invocation (trampa de proxies AOP)**: si un método sin `@Transactional` llama a otro método `@Transactional` dentro de la misma clase (`this.otroMetodo()`), la llamada no pasa por el proxy de Spring y la transacción no se abre.
-- **`record` (Java 16+)**: clase inmutable concisa ideal para DTOs y filtros (`VulnerabilityFilter`, `ImportReport`, `LoginRequestDto`).
-- **`BigDecimal`**: clase Java de precisión decimal exacta (imprescindible para puntuaciones CVSS o importes, evitando imprecisiones binarias de `float`/`double`).
-- **`EnumMap`**: implementación de `Map` especializada para claves `enum` respaldada por un array interno (más rápida y compacta que `HashMap`).
+### 7.6. Concurrencia (PSP) y Pruebas Automatizadas
+- **`ExecutorService` / `ReentrantLock` / Invariante compuesta / `ConcurrentHashMap` / `CountDownLatch`**: pool de hilos reutilizable, exclusión mutua segura y herramientas para demostrar condiciones de carrera en tests.
 
-### 6.4. Seguridad, HTTPS/SSL, JWT y RBAC
-- **HTTPS / TLS / SSL**: protocolo HTTP cifrado en tránsito mediante TLS. Impide escuchar contraseñas o tokens en la red (*sniffing* / *MitM*).
-- **Keystore `PKCS12` (`.p12`) y `keytool`**: archivo contenedor estándar que guarda la clave privada y el certificado X.509 del servidor; `keytool` es la utilidad del JDK para generarlo en local.
-- **SAN (*Subject Alternative Name*)**: extensión del certificado X.509 que declara los nombres DNS e IPs válidos (`localhost`, `127.0.0.1`); obligatoria en clientes modernos.
-- **BCrypt (`BCryptPasswordEncoder`)**: función de hash criptográfica unidireccional y deliberadamente lenta con *salt* aleatorio incorporado para almacenar contraseñas de forma segura.
-- **JWT (*JSON Web Token*)**: token compacto en 3 partes Base64Url (`header.payload.signature`) firmado con **HMAC-SHA256** (`HS256`). Es *stateless* (el servidor verifica la firma sin consultar sesiones en RAM). Importante: está **firmado** (integridad), no cifrado (no meter secretos en el payload).
-- **`OncePerRequestFilter`**: clase base de filtros Servlet que garantiza ejecutarse exactamente una vez por petición HTTP (`JwtAuthenticationFilter`).
-- **RBAC (*Role-Based Access Control*)**: control de acceso por roles en servidor (`ADMIN`, `ANALYST`, `VIEWER`). Nunca se confía solo en ocultar botones en el frontend.
-- **CORS (*Cross-Origin Resource Sharing*)**: mecanismo del navegador que controla qué orígenes externos (ej. `http://localhost:5173`) pueden invocar la API REST.
-- **CSRF (*Cross-Site Request Forgery*)**: ataque que abusa de cookies enviadas automáticamente por el navegador; se desactiva en APIs *stateless* que autentican únicamente por cabecera `Authorization: Bearer`.
-- **Mass Assignment**: vulnerabilidad que ocurre cuando se deserializa directamente JSON de entrada sobre una `@Entity`, permitiendo al atacante inyectar campos internos (`id`, `role`). Se mitiga usando DTOs específicos.
+### 7.7. Ciberseguridad, Estándar CVSS y Marco Normativo DORA
+- **CVE, CVSS Base (v3.1 / v4.0), DORA (UE 2022/2554) y Ciclo de remediación**: vocabulario estándar de vulnerabilidades, severidad técnica y gobernanza de proveedores TIC.
 
-### 6.5. API REST, DTOs y Códigos HTTP
-- **DTO (*Data Transfer Object*)**: objeto ligero diseñado exclusivamente para transportar datos de entrada (`RequestDto`) o salida (`ResponseDto`) desacoplado del modelo de BD.
-- **Bean Validation (`@Valid`)**: validación declarativa de DTOs (`@NotBlank`, `@NotNull`, `@Size`, `@DecimalMin`, `@NotEmpty`) que rechaza peticiones mal formadas antes de llegar al servicio.
-- **`@RestControllerAdvice`**: interceptor global (`GlobalExceptionHandler`) que traduce excepciones Java a respuestas JSON uniformes (`ApiErrorDto`).
-- **Códigos HTTP usados en VulnFollowUp:**
-  - `200 OK`: lectura, login, actualización o importación síncrona correcta.
-  - `201 Created`: recurso nuevo creado (`POST /api/assets`, `POST /api/providers`, `POST /api/vulnerabilities`, `POST /assessment`).
-  - `202 Accepted`: tarea pesada aceptada y encolada en `ExecutorService` (`POST /api/jobs/import`, `POST /api/jobs/report`).
-  - `400 Bad Request`: error de validación `@Valid`, evidencia vacía, CVSS incoherente o rollback en importación JSON.
-  - `401 Unauthorized`: credenciales incorrectas, falta de token o JWT inválido/caducado.
-  - `403 Forbidden`: usuario autenticado sin rol suficiente (ej. `VIEWER` intentando escribir o `ANALYST` intentando crear un proveedor TIC).
-  - `404 Not Found`: recurso inexistente (`NoSuchElementException`).
-  - `409 Conflict`: violación de restricción de unicidad en BD (`DataIntegrityViolationException`).
-
-### 6.6. Concurrencia (PSP) y Pruebas Automatizadas
-- **`ExecutorService` / Pool de hilos**: abstracción de `java.util.concurrent` que desacopla el envío de tareas (`submit`) de la gestión de hilos reutilizables (`newFixedThreadPool`).
-- **Condición de carrera (*Race Condition*) / Pérdida de actualizaciones (*Lost Updates*)**: fallo de concurrencia en el que dos hilos leen el mismo valor simultáneamente, lo modifican y sobrescriben el resultado del otro perdiendo incrementos.
-- **Sección crítica y exclusión mutua (`ReentrantLock`)**: bloque de código que accede a un recurso compartido y que solo un hilo puede ejecutar a la vez (`lock.lock(); try { ... } finally { lock.unlock(); }`).
-- **Invariante compuesta**: relación lógica entre varias variables que debe mantenerse siempre coherente (ej. `totalImportsExecuted` y `totalVulnerabilitiesImported` actualizados juntos bajo el mismo cerrojo).
-- **`ConcurrentHashMap`**: tabla hash segura para concurrencia que permite lecturas y escrituras paralelas sin bloquear todo el mapa.
-- **`CountDownLatch`**: herramienta de sincronización que bloquea uno o varios hilos hasta que un contador llega a cero (usada para disparar todos los hilos a la vez en `ConcurrencyRaceConditionTest`).
-- **Test unitario vs Slice Test vs Test de integración:**
-  - *Unitario* (`@ExtendWith(MockitoExtension.class)` o JUnit 5 puro): rapidísimo, prueba lógica aislada sin levantar Spring ni BD (`VulnerabilityServiceTest`, `InitialDatasetsIntegrityTest`, `ConcurrencyRaceConditionTest`).
-  - *Slice Test* (`@DataJpaTest`): levanta solo la capa JPA + H2 con rollback automático tras cada test (`VulnerabilityRepositoryTest`, `SchemaValidationTest`).
-  - *Integración* (`@SpringBootTest` + `MockMvc`): arranca toda la aplicación (seguridad, filtros JWT, controladores, servicios, JDBC, Hibernate y `ExecutorService`) simulando peticiones HTTP reales (`ApiSecurityAndEndpointsIntegrationTest`, `AsyncJobsIntegrationTest`, `TicProviderControllerTest`, `VulnerabilityImportServiceTest`).
-
-### 6.7. Ciberseguridad, Estándar CVSS y Marco Normativo DORA
-- **CVE (*Common Vulnerabilities and Exposures*)**: catálogo público internacional de vulnerabilidades conocidas (ej. `CVE-2024-3094` XZ Utils, `CVE-2021-44228` Log4Shell).
-- **CVSS (*Common Vulnerability Scoring System*) v3.1 y v4.0**: estándar de FIRST.org para cuantificar la gravedad técnica Base de una vulnerabilidad de `0.0` a `10.0` mediante un **vector** (ej. `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H`) y su severidad cualitativa (`NINGUNA`, `BAJA`, `MEDIA`, `ALTA`, `CRITICA`).
-- **DORA — Reglamento (UE) 2022/2554 (*Digital Operational Resilience Act*)**: normativa europea de resiliencia operativa digital para entidades financieras que exige control de vulnerabilidades, trazabilidad auditable de remediaciones (`remediation_comments` + `audit_logs`) y gobernanza de riesgos de **proveedores TIC terceros** (`tic_providers`, fechas de revisión contractual y evaluación automática `"CONFORME"` / `"EN_RIESGO"`).
-- **Ciclo de remediación**: flujo de vida mínimo de una vulnerabilidad en la plataforma: `ABIERTA` → `PENDIENTE_REMEDIACION` → `RESUELTA` → `CERRADA`, dejando constancia auditable en cada transición.
+### 7.8. Frontend SPA, Móvil Android, Accesibilidad y Codificación
+- **SPA (*Single Page Application*)**: aplicación web que carga una única página (`index.html`) y actualiza vistas dinámicamente vía JSON sin recargar el navegador.
+- **Vite y HMR (*Hot Module Replacement*)**: empaquetador moderno que compila TypeScript/React al instante y refleja cambios en vivo en el navegador sin perder el estado.
+- **Proxy inverso de desarrollo (`/api` en `vite.config.ts`)**: redirige llamadas del mismo origen (`http://localhost:5173/api/...`) hacia el backend (`https://localhost:8443/api/...`), evitando problemas de certificado autofirmado o CORS en desarrollo.
+- **TypeScript (`strict: true`, `tsc --noEmit`)**: superconjunto tipado de JavaScript que verifica contratos de datos en tiempo de compilación antes de generar el bundle.
+- **i18n (*Internationalization*)**: separación de textos en un diccionario (`i18n.ts`) para alternar dinámicamente entre español e inglés.
+- **WCAG 2.1 AA**: estándar de accesibilidad web (contraste ≥ 4.5:1, foco visible por teclado, atributos `aria-*`/`role="dialog"` y no depender solo del color gracias a iconos `▲ ◆ ● ✓`).
+- **SVG accesible**: gráficos vectoriales nativos ligeros sin librerías externas que escalan con nitidez y reducen el peso de la aplicación (*Software Sostenible*).
+- **UTF-8 (`utf8mb4`) y *Mojibake***: `utf8mb4` es la codificación estándar completa de Unicode en MySQL; el *mojibake* (`validaciÃ³n`) aparece cuando texto UTF-8 se interpreta erróneamente como `latin1`, y se previene con `SET NAMES utf8mb4;`.
+- **Jetpack Compose (Material 3)**: toolkit declarativo moderno de Android en Kotlin donde la interfaz se describe como funciones `@Composable` reactivas.
+- **BPMN (*Business Process Model and Notation*)**: estándar visual (`.bpmn` / `.svg`) usado en SGE para modelar el flujo de alta, criticidad y revisión de proveedores TIC.
 
 ---
-*Documento actualizado para el repositorio oficial **VulnFollowUp** (Proyecto Intermodular 2.º DAM).*
+*Documento actualizado para todo el repositorio oficial **VulnFollowUp** (Proyecto Intermodular 2.º DAM).*
