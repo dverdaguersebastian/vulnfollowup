@@ -62,6 +62,8 @@ pnpm-debug.log*
 lerna-debug.log*
 dist/
 dist-ssr/
+dist-entrega/
+*.zip
 build/
 .cache/
 .parcel-cache/

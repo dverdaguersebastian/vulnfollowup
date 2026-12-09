@@ -35,6 +35,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 11** | 08/12/2026 | API REST sobre HTTPS/SSL, Seguridad JWT + RBAC, DTOs validados (`@Valid`) y DAO JDBC (`DashboardJdbcDao`) | Diego (`dverdaguersebastian`) | `#10` (`08.`) | **COMPLETADO** | PSP, AD |
 | **Paso 12** | 08/12/2026 | Concurrencia (`ExecutorService` + `ReentrantLock`) y Colección Postman + Entorno HTTPS | Diego (`dverdaguersebastian`) | `#12` (`10.`) | **COMPLETADO** | PSP |
 | **Paso 13** | 09/12/2026 | Alineación final de compatibilidad clientes (`affectedAssets`, JWT puro, `usesCleartextTraffic=false`, proxy HTTPS Vite) y `/api/jobs` en docs | Dani (`danidaroca`) | `#31` (`12.`), `#32` (`13.`) | **COMPLETADO** | DI, PMDM |
+| **Paso 14** | 09/12/2026 | Cierre Hito 11/12 (60–70 %): `README.md` EN completo, Memoria PDF única + 4 flujos, borradores Dig/Sost y validación Postman 28/28 + ZIP | Diego & Dani | `#32` (`13.`) | **COMPLETADO** | Todos |
 
 ---
 
@@ -405,4 +406,20 @@ Da soporte directo a la rúbrica común del enunciado:
 
 ---
 
-*(Las siguientes entradas se añadirán consecutivamente al completar `README.md` / Memoria PDF del Hito `#32` y los hitos finales).*
+### 🔹 Paso 14: Cierre del Hito de Seguimiento (60–70 %): `README.md` EN, Memoria PDF Única, Casos de Uso/Flujos y Entrega ZIP
+
+- **Fecha:** 9 de diciembre de 2026  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`) & Dani Daroca (`danidaroca`)  
+- **Issue asociada:** `#32` (*13. Memoria PDF del Hito (60-70%), Casos de Uso + Flujos, README EN y Entrega ZIP*)  
+- **Estado:** ✅ Completado y verificado  
+- **Módulos implicados:** Todos los módulos del Proyecto Intermodular (Hito 11/12/2026)  
+
+#### 1. Qué se ha hecho
+1. **`README.md` técnico completo en inglés:** Documentados requisitos, inicialización de MySQL (`schema.sql` + `data.sql`), generación del certificado SSL `PKCS12` local con `keytool`, arranque del backend HTTPS, ejecución de la suite automatizada (`41` tests) y colección Postman (`28` peticiones con los 3 roles), puesta en marcha de `desktop-client/` y `android-app/`, árbol completo del repositorio y sección `UI/UX Design & Prototypes`.
+2. **Borradores estructurados de Digitalización y Sostenibilidad:** Creados [`docs/digitalizacion/BORRADOR_DIGITALIZACION_DORA.md`](./docs/digitalizacion/BORRADOR_DIGITALIZACION_DORA.md) y [`docs/sostenibilidad/BORRADOR_SOSTENIBILIDAD_ODS.md`](./docs/sostenibilidad/BORRADOR_SOSTENIBILIDAD_ODS.md) (ODS 8, 9, 12, 16 y prácticas *Green Software* aplicadas).
+3. **Memoria Técnica Única en PDF (`docs/VulnFollowUp - Memoria Tecnica Hito Seguimiento (60-70%).pdf`):** Documento de 9 páginas que integra ficha exacta de stack/versiones, arquitectura por capas y E/R 3FN, seguridad SSL/JWT/RBAC y concurrencia `ExecutorService` + `ReentrantLock`, catálogo de Casos de Uso + **4 diagramas de flujo obligatorios**, UI/UX WCAG 2.1 AA + mapeo REST, proceso BPMN SGE, síntesis IPE II, borradores de Digitalización/Sostenibilidad/Inglés y declaración de uso responsable de IA.
+4. **Verificación de clonado limpio, 28/28 pruebas Postman sobre HTTPS y paquete `.zip`:** Comprobada la ejecución íntegra de las 28 peticiones de `VulnFollowUp.postman_collection.json` contra el servidor HTTPS sin tocar código fuente y generado el archivo `.zip` limpio de entrega en `dist-entrega/` (excluido de Git).
+
+---
+
+*(Las siguientes entradas se añadirán en la Fase 3 — Clientes completos, `ProcessBuilder`, caché offline Android y `docker-compose.yml` — de cara a la Defensa Final de febrero de 2027).*
