@@ -33,6 +33,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Paso 9** | 07/12/2026 | Cierre completo de IPE II: corrección PDF DAFO (`S.L.` + `MySQL`), hoja Excel de presupuesto, forma jurídica, plan y 3 actas | Dani (`danidaroca`) | `#3` (`05.`), `#4` (`06.`) | **COMPLETADO** | IPE II |
 | **Paso 10** | 07/12/2026 | Esqueleto compilable Clientes (`desktop-client/` + `android-app/`) y bloques de Memoria Hito + borrador Inglés (`docs/english/`) | Dani (`danidaroca`) | `#31` (`12.`), `#32` (`13.`) | **COMPLETADO** *(bloque Dani)* | DI, PMDM, Inglés |
 | **Paso 11** | 08/12/2026 | API REST sobre HTTPS/SSL, Seguridad JWT + RBAC, DTOs validados (`@Valid`) y DAO JDBC (`DashboardJdbcDao`) | Diego (`dverdaguersebastian`) | `#10` (`08.`) | **COMPLETADO** | PSP, AD |
+| **Paso 12** | 08/12/2026 | Concurrencia (`ExecutorService` + `ReentrantLock`) y Colección Postman + Entorno HTTPS | Diego (`dverdaguersebastian`) | `#12` (`10.`) | **COMPLETADO** | PSP |
 
 ---
 
@@ -52,6 +53,7 @@ Da soporte directo a la rúbrica común del enunciado:
 | **Importador JSON con `@Transactional` + `DatasetImportException` (`RuntimeException`)** | Capturar errores fila a fila y hacer commit parcial, o usar `Exception` checked | Si el lote tiene un solo error CVSS o un activo inexistente, Spring revierte todos los `INSERT` previos (**rollback atómico**) y devuelve un informe detallado de errores acumulados. |
 | **API REST *stateless* sobre HTTPS/SSL + JWT + RBAC** | Sesiones HTTP con cookie (`JSESSIONID`) o HTTP sin cifrar | Un único backend sirve tanto a la SPA Web como a la App Android sin estado en servidor; los tokens JWT firmados con HMAC-SHA256 expiran en 1 h y el keystore `PKCS12` local se externaliza fuera de Git. |
 | **Coexistencia JPA + DAO JDBC puro (`JdbcTemplate`)** | Usar únicamente ORM también para métricas del dashboard | Cumple la doble exigencia de Acceso a Datos y evita hidratar entidades completas para calcular conteos y medias agregadas (`WHERE is_current = TRUE`) directamente en SQL. |
+| **`ExecutorService` (pool fijo 4 hilos) + `ReentrantLock`** | `new Thread()` sin control o contadores sin sincronización | Reutiliza un pool acotado de hilos con nombre (`vulnfollowup-worker-N`) para tareas pesadas y protege invariantes compuestas de métricas compartidas evitando pérdidas de actualización por condiciones de carrera. |
 | **Despliegue ligero con `docker-compose.yml`** | Instaladores nativos complejos (Electron / Tauri) | Permite levantar MySQL + Backend + SPA Web de forma reproducible en la defensa final y en el equipo del evaluador sin problemas de dependencias del sistema operativo. |
 
 ---
@@ -353,4 +355,35 @@ Da soporte directo a la rúbrica común del enunciado:
 
 ---
 
-*(Las siguientes entradas se añadirán consecutivamente al completar Concurrencia/Postman `#12` y el resto de hitos del Roadmap).*
+### 🔹 Paso 12: Concurrencia (`ExecutorService` + Recurso Protegido con `ReentrantLock`) y Colección Postman
+
+- **Fecha:** 8 de diciembre de 2026  
+- **Responsable:** Diego Verdaguer (`dverdaguersebastian`)  
+- **Issue asociada:** `#12` (*10. Concurrencia (ExecutorService + recurso protegido) y Colección Postman*)  
+- **Estado:** ✅ Completado y verificado  
+- **Módulos implicados:** Programación de Servicios y Procesos (PSP)  
+
+#### 1. Qué se ha hecho
+1. **Ejecución asíncrona con `ExecutorService` (`concurrency/`):**
+   - Creada [`ConcurrencyConfig`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyConfig.java) definiendo el bean `vulnTaskExecutor` (`Executors.newFixedThreadPool(4)` con hilos `vulnfollowup-worker-N` y apagado ordenado `destroyMethod = "shutdown"`).
+   - Creado [`AsyncTaskService`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/AsyncTaskService.java) para ejecutar importaciones JSON (`IMPORT_JSON`) e informes resumen del dashboard (`SUMMARY_REPORT`) en segundo plano, registrando el ciclo `PENDING -> RUNNING -> COMPLETED/FAILED` en un `ConcurrentHashMap`, emitiendo logs SLF4J sin exponer secretos y auditando en `audit_logs` (`IMPORT_ASYNC` / `REPORT_ASYNC`).
+   - Expuesto [`AsyncJobController`](./backend/src/main/java/es/nebrija/vulnfollowup/web/controller/AsyncJobController.java) (`/api/jobs/import`, `/api/jobs/report` devolviendo `202 Accepted`; `/api/jobs`, `/api/jobs/{jobId}` y `/api/jobs/metrics`), protegido en [`SecurityConfig`](./backend/src/main/java/es/nebrija/vulnfollowup/security/SecurityConfig.java) (solo `ADMIN`/`ANALYST` pueden lanzar tareas).
+2. **Recurso compartido protegido con `ReentrantLock`:**
+   - Creado [`ConcurrentMetricsRegistry`](./backend/src/main/java/es/nebrija/vulnfollowup/concurrency/ConcurrentMetricsRegistry.java) protegiendo contadores compuestos (`totalImportsExecuted`, `totalVulnerabilitiesImported`, `totalReportsGenerated`, `totalFailedJobs`, `lastUpdatedAt`) mediante `ReentrantLock` con patrón `lock()` / `try-finally unlock()`.
+3. **Colección Postman reproducible (`backend/tests/`):**
+   - Creados [`VulnFollowUp.postman_collection.json`](./backend/tests/VulnFollowUp.postman_collection.json) (6 carpetas con aserciones `pm.test`: login con los 3 roles, `/api/providers`, CRUD de activos, filtros/estado/CVSS de vulnerabilidades, importación JSON con rollback, `/api/jobs/**`, `/api/dashboard/summary` y rechazos `401`/`403`/`400`) y [`VulnFollowUp.local.postman_environment.json`](./backend/tests/VulnFollowUp.local.postman_environment.json) (`https://localhost:8443`).
+4. **Pruebas automatizadas de concurrencia y condición de carrera:**
+   - [`ConcurrencyRaceConditionTest`](./backend/src/test/java/es/nebrija/vulnfollowup/concurrency/ConcurrencyRaceConditionTest.java) demuestra de forma reproducible cómo 8 hilos × 2.000 incrementos pierden actualizaciones sin sincronización frente a la preservación exacta de invariantes en `ConcurrentMetricsRegistry`.
+   - [`AsyncJobsIntegrationTest`](./backend/src/test/java/es/nebrija/vulnfollowup/web/AsyncJobsIntegrationTest.java) valida RBAC (`403` para `VIEWER`), ciclo completo `202 -> COMPLETED` y `FAILED` con rollback en `/api/jobs/**`, auditoría y validez de los ficheros JSON de Postman.
+
+#### 2. Por qué se tomó esta decisión
+- **`ReentrantLock` frente a `AtomicLong` aislados:** Cuando una operación actualiza varios campos relacionados a la vez (incrementar `totalImportsExecuted`, sumar `totalVulnerabilitiesImported` y sellar `lastUpdatedAt`), `AtomicLong` independientes no garantizan consistencia entre sí; `ReentrantLock` protege toda la sección crítica y asegura instantáneas (`snapshot()`) coherentes.
+- **Pasar `actorId` (no la entidad JPA `User`) al hilo worker:** Evita errores de entidad *detached* entre el hilo HTTP y los hilos del `ExecutorService`.
+
+#### 3. 🎤 Claves para defender este paso en la presentación
+- *«¿Dónde demostráis un problema real de concurrencia y su solución?»* En `ConcurrencyRaceConditionTest`: lanzamos 8 hilos simultáneos con `CountDownLatch`; el contador sin sincronización pierde actualizaciones (`< 16.000`), mientras `ConcurrentMetricsRegistry` con `ReentrantLock` conserva exactamente `16.000` importaciones y `32.000` vulnerabilidades.
+- *«¿Por qué `/api/jobs/import` devuelve `202 Accepted` y no `200 OK`?»* Porque la petición encola la tarea en `ExecutorService` y responde de inmediato sin bloquear al cliente web o móvil mientras consulta el progreso en `GET /api/jobs/{jobId}`.
+
+---
+
+*(Las siguientes entradas se añadirán consecutivamente al completar `README.md` / Memoria PDF del Hito `#32` y los hitos finales).*
