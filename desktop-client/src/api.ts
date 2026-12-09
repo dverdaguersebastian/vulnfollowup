@@ -1,45 +1,40 @@
-export type UserRole = "ADMIN" | "ANALYST" | "VIEWER";
+import {
+  AssetItem,
+  AssetPayload,
+  AsyncJobItem,
+  AuthSession,
+  CreateVulnerabilityPayload,
+  CvssPayload,
+  DashboardSummary,
+  ImportReport,
+  ProviderPayload,
+  ProviderReport,
+  TicProviderItem,
+  UserRole,
+  VulnerabilityDetail,
+  VulnerabilityFilters,
+  VulnerabilityItem,
+  VulnerabilityStatus
+} from "./types";
 
-export interface AuthSession {
-  baseUrl: string;
-  username: string;
-  role: UserRole;
-  authHeader: string;
-}
-
-export interface VulnerabilityItem {
-  id: number;
-  cveId: string;
-  title: string;
-  status: string;
-  severity?: string | null;
-  baseScore?: number | null;
-  reportedDate?: string | null;
-  targetResolutionDate?: string | null;
-  assignedToUsername?: string | null;
-  affectedAssets: string[];
-}
-
-export interface ProviderAsset {
-  id: number;
-  name: string;
-  type: string;
-  environment: string;
-  manager: string;
-  status: string;
-}
-
-export interface TicProviderItem {
-  id: number;
-  name: string;
-  serviceProvided: string;
-  criticality: string;
-  contractRef?: string | null;
-  contractReviewDate: string;
-  doraStatus: "CONFORME" | "EN_RIESGO" | string;
-  riskReasons: string[];
-  assets: ProviderAsset[];
-}
+export type {
+  AssetItem,
+  AssetPayload,
+  AsyncJobItem,
+  AuthSession,
+  CreateVulnerabilityPayload,
+  CvssPayload,
+  DashboardSummary,
+  ImportReport,
+  ProviderAsset,
+  ProviderPayload,
+  ProviderReport,
+  TicProviderItem,
+  UserRole,
+  VulnerabilityDetail,
+  VulnerabilityFilters,
+  VulnerabilityItem
+} from "./types";
 
 export function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim();
@@ -97,6 +92,34 @@ async function readApiError(res: Response, fallback: string): Promise<string> {
   }
 }
 
+async function parseApiError(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await res.json()) as {
+      message?: string;
+      error?: string;
+      details?: string[];
+    };
+    const main = body.message || body.error || fallback;
+    if (Array.isArray(body.details) && body.details.length > 0) {
+      return `${main}: ${body.details.join(" | ")}`;
+    }
+    return `${main} (HTTP ${res.status})`;
+  } catch {
+    return `${fallback} (HTTP ${res.status})`;
+  }
+}
+
+function authHeaders(session: AuthSession, json = false): HeadersInit {
+  const headers: Record<string, string> = {
+    Authorization: session.authHeader,
+    Accept: "application/json"
+  };
+  if (json) {
+    headers["Content-Type"] = "application/json";
+  }
+  return headers;
+}
+
 export async function loginAgainstApi(
   rawBaseUrl: string,
   username: string,
@@ -122,8 +145,10 @@ export async function loginAgainstApi(
   }
 
   if (!loginRes.ok) {
-    const msg = await readApiError(loginRes, `Error al iniciar sesión (HTTP ${loginRes.status}).`);
-    throw new Error(msg);
+    if (loginRes.status === 401 || loginRes.status === 403) {
+      throw new Error("Credenciales rechazadas por el servidor (HTTP 401/403).");
+    }
+    throw new Error(await parseApiError(loginRes, "Error al iniciar sesión"));
   }
 
   const data = (await loginRes.json()) as {
@@ -144,22 +169,248 @@ export async function loginAgainstApi(
   };
 }
 
-export async function fetchVulnerabilities(session: AuthSession): Promise<VulnerabilityItem[]> {
-  const res = await fetch(`${session.baseUrl}/api/vulnerabilities`, {
-    headers: { Authorization: session.authHeader, Accept: "application/json" }
+export async function fetchDashboardSummary(session: AuthSession): Promise<DashboardSummary> {
+  const res = await fetch(`${session.baseUrl}/api/dashboard/summary`, {
+    headers: authHeaders(session)
   });
   if (!res.ok) {
-    throw new Error(await readApiError(res, `Error al consultar vulnerabilidades (HTTP ${res.status}).`));
+    throw new Error(await parseApiError(res, "Error al consultar el dashboard"));
+  }
+  return (await res.json()) as DashboardSummary;
+}
+
+export function mapVulnerabilityPage(raw: unknown): VulnerabilityItem[] {
+  const list: Record<string, unknown>[] = Array.isArray(raw)
+    ? (raw as Record<string, unknown>[])
+    : Array.isArray((raw as { content?: unknown[] })?.content)
+      ? ((raw as { content: Record<string, unknown>[] }).content)
+      : [];
+
+  return list.map((item, idx) => ({
+    id: Number(item.id ?? idx + 1),
+    cveId: String(item.cveId ?? item.cve_id ?? "SIN-ID"),
+    title: String(item.title ?? ""),
+    status: String(item.status ?? "ABIERTA"),
+    severity: item.severity ? String(item.severity) : null,
+    baseScore: item.baseScore != null ? Number(item.baseScore) : null,
+    reportedDate: item.reportedDate ? String(item.reportedDate) : null,
+    targetResolutionDate: item.targetResolutionDate ? String(item.targetResolutionDate) : null,
+    assignedToUsername: item.assignedToUsername ? String(item.assignedToUsername) : null,
+    affectedAssets: Array.isArray(item.affectedAssets ?? item.assets)
+      ? ((item.affectedAssets ?? item.assets) as unknown[])
+          .map((a: unknown) =>
+            typeof a === "string" ? a : String((a as { name?: unknown })?.name ?? "")
+          )
+          .filter(Boolean)
+      : [],
+    assetCount: item.assetCount != null ? Number(item.assetCount) : undefined
+  }));
+}
+
+export async function fetchVulnerabilities(
+  session: AuthSession,
+  filters: VulnerabilityFilters = {}
+): Promise<VulnerabilityItem[]> {
+  const params = new URLSearchParams({ size: "100" });
+  if (filters.severity) params.set("severity", filters.severity);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.assetId !== undefined && filters.assetId !== "") {
+    params.set("assetId", String(filters.assetId));
+  }
+  if (filters.minScore && filters.minScore.trim() !== "") {
+    params.set("minScore", filters.minScore.trim());
+  }
+  if (filters.maxScore && filters.maxScore.trim() !== "") {
+    params.set("maxScore", filters.maxScore.trim());
+  }
+
+  const res = await fetch(`${session.baseUrl}/api/vulnerabilities?${params.toString()}`, {
+    headers: authHeaders(session)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Error al consultar vulnerabilidades"));
   }
   return mapVulnerabilityPage(await res.json());
 }
 
-export async function fetchProviders(session: AuthSession): Promise<TicProviderItem[]> {
-  const res = await fetch(`${session.baseUrl}/api/providers`, {
-    headers: { Authorization: session.authHeader, Accept: "application/json" }
+export async function fetchVulnerabilityDetail(
+  session: AuthSession,
+  id: number
+): Promise<VulnerabilityDetail> {
+  const res = await fetch(`${session.baseUrl}/api/vulnerabilities/${id}`, {
+    headers: authHeaders(session)
   });
   if (!res.ok) {
-    throw new Error(await readApiError(res, `Error al consultar proveedores TIC (HTTP ${res.status}).`));
+    throw new Error(await parseApiError(res, "Error al cargar el detalle de la vulnerabilidad"));
+  }
+  return (await res.json()) as VulnerabilityDetail;
+}
+
+export async function createVulnerability(
+  session: AuthSession,
+  payload: CreateVulnerabilityPayload
+): Promise<VulnerabilityDetail> {
+  const res = await fetch(`${session.baseUrl}/api/vulnerabilities`, {
+    method: "POST",
+    headers: authHeaders(session, true),
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "No se pudo registrar la vulnerabilidad"));
+  }
+  return (await res.json()) as VulnerabilityDetail;
+}
+
+export async function updateVulnerabilityStatus(
+  session: AuthSession,
+  id: number,
+  newStatus: VulnerabilityStatus,
+  comment: string
+): Promise<VulnerabilityDetail> {
+  const res = await fetch(`${session.baseUrl}/api/vulnerabilities/${id}/status`, {
+    method: "PATCH",
+    headers: authHeaders(session, true),
+    body: JSON.stringify({ newStatus, comment })
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "No se pudo actualizar el estado"));
+  }
+  return (await res.json()) as VulnerabilityDetail;
+}
+
+export async function addCvssAssessment(
+  session: AuthSession,
+  id: number,
+  payload: CvssPayload
+): Promise<VulnerabilityDetail> {
+  const res = await fetch(`${session.baseUrl}/api/vulnerabilities/${id}/assessment`, {
+    method: "POST",
+    headers: authHeaders(session, true),
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "No se pudo registrar la valoración CVSS"));
+  }
+  return (await res.json()) as VulnerabilityDetail;
+}
+
+export async function importVulnerabilitiesJson(
+  session: AuthSession,
+  rawJsonText: string
+): Promise<ImportReport> {
+  const res = await fetch(`${session.baseUrl}/api/vulnerabilities/import`, {
+    method: "POST",
+    headers: authHeaders(session, true),
+    body: rawJsonText
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Error al importar el fichero JSON"));
+  }
+  return (await res.json()) as ImportReport;
+}
+
+export async function fetchAssets(session: AuthSession): Promise<AssetItem[]> {
+  const res = await fetch(`${session.baseUrl}/api/assets`, {
+    headers: authHeaders(session)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Error al consultar activos"));
+  }
+  return (await res.json()) as AssetItem[];
+}
+
+export async function createAsset(
+  session: AuthSession,
+  payload: AssetPayload
+): Promise<AssetItem> {
+  const res = await fetch(`${session.baseUrl}/api/assets`, {
+    method: "POST",
+    headers: authHeaders(session, true),
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "No se pudo crear el activo"));
+  }
+  return (await res.json()) as AssetItem;
+}
+
+export async function updateAsset(
+  session: AuthSession,
+  id: number,
+  payload: AssetPayload
+): Promise<AssetItem> {
+  const res = await fetch(`${session.baseUrl}/api/assets/${id}`, {
+    method: "PUT",
+    headers: authHeaders(session, true),
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "No se pudo actualizar el activo"));
+  }
+  return (await res.json()) as AssetItem;
+}
+
+export async function fetchProviders(session: AuthSession): Promise<TicProviderItem[]> {
+  const res = await fetch(`${session.baseUrl}/api/providers`, {
+    headers: authHeaders(session)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Error al consultar proveedores TIC"));
   }
   return (await res.json()) as TicProviderItem[];
+}
+
+export async function createProvider(
+  session: AuthSession,
+  payload: ProviderPayload
+): Promise<TicProviderItem> {
+  const res = await fetch(`${session.baseUrl}/api/providers`, {
+    method: "POST",
+    headers: authHeaders(session, true),
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "No se pudo crear el proveedor TIC"));
+  }
+  return (await res.json()) as TicProviderItem;
+}
+
+export async function updateProvider(
+  session: AuthSession,
+  id: number,
+  payload: ProviderPayload
+): Promise<TicProviderItem> {
+  const res = await fetch(`${session.baseUrl}/api/providers/${id}`, {
+    method: "PUT",
+    headers: authHeaders(session, true),
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "No se pudo actualizar el proveedor TIC"));
+  }
+  return (await res.json()) as TicProviderItem;
+}
+
+export async function fetchProviderReport(
+  session: AuthSession,
+  providerId: number
+): Promise<ProviderReport> {
+  const res = await fetch(`${session.baseUrl}/api/providers/${providerId}/report`, {
+    headers: authHeaders(session)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "Error al consultar el informe del proveedor"));
+  }
+  return (await res.json()) as ProviderReport;
+}
+
+export async function triggerAsyncReport(session: AuthSession): Promise<AsyncJobItem> {
+  const res = await fetch(`${session.baseUrl}/api/jobs/report`, {
+    method: "POST",
+    headers: authHeaders(session)
+  });
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, "No se pudo lanzar el informe asíncrono"));
+  }
+  return (await res.json()) as AsyncJobItem;
 }

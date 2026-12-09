@@ -8,6 +8,8 @@
 --   viewer_demo  -> Viewer1234!
 -- ==============================================================================
 
+SET NAMES utf8mb4;
+
 -- 1. Usuarios de demostración (3 perfiles RBAC obligatorios: ADMIN, ANALYST, VIEWER)
 INSERT IGNORE INTO users (id, username, password_hash, full_name, email, role, is_active) VALUES
 (1, 'admin_demo',   '$2a$10$48aSwVyb65TYQOgKLN44guFbReRQ2UuHMvkpBN.qHIGA6Oku/UCxa', 'Elena Martín (Admin)',     'admin.demo@vulnfollowup.local',   'ADMIN',   TRUE),
