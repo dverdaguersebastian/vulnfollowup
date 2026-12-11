@@ -53,7 +53,7 @@ erDiagram
 
     ASSETS {
         BIGINT id PK
-        VARCHAR name
+        VARCHAR name UK
         VARCHAR type
         VARCHAR environment
         VARCHAR manager
@@ -89,6 +89,7 @@ erDiagram
         VARCHAR vector_string
         DECIMAL base_score
         VARCHAR severity
+        BOOLEAN is_current
         BIGINT assessed_by_user_id FK
         TIMESTAMP assessment_date
         TEXT notes
@@ -162,7 +163,7 @@ Representa los sistemas, servidores, servicios y bases de datos que forman parte
 | Campo | Tipo | Nulo | Restricciones | Descripción |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | BIGINT | NO | PRIMARY KEY, AUTO_INCREMENT | Identificador único del activo. |
-| `name` | VARCHAR(100) | NO | | Nombre descriptivo del activo (ej. "API de pagos"). |
+| `name` | VARCHAR(100) | NO | UNIQUE | Nombre descriptivo del activo (ej. "API de pagos"). |
 | `type` | VARCHAR(50) | NO | | Categoría técnica (API, SERVIDOR_APP, BBDD, FIREWALL). |
 | `environment` | VARCHAR(30) | NO | CHECK (environment IN ('PRODUCCION', 'PREPRODUCCION', 'DESARROLLO')) | Entorno de despliegue. |
 | `manager` | VARCHAR(100) | NO | | Responsable técnico / propietario del activo. |
@@ -213,6 +214,7 @@ Almacena el detalle métrico del estándar CVSS Base conforme al apartado 3 del 
 | `vector_string` | VARCHAR(150) | NO | | Cadena del vector Base (ej. `CVSS:3.1/AV:N/AC:L/...`). |
 | `base_score` | DECIMAL(3,1) | NO | CHECK (base_score >= 0.0 AND base_score <= 10.0) | Puntuación numérica Base calculada (0.0 - 10.0). |
 | `severity` | VARCHAR(20) | NO | CHECK (severity IN ('NINGUNA', 'BAJA', 'MEDIA', 'ALTA', 'CRITICA')) | Severidad cualitativa coherente con el score. |
+| `is_current` | BOOLEAN | NO | DEFAULT TRUE | Indicador de valoración CVSS vigente para la vulnerabilidad. |
 | `assessed_by_user_id` | BIGINT | SÍ | FOREIGN KEY REFERENCES `users(id)` | Usuario/Analista que realizó la valoración. |
 | `assessment_date` | TIMESTAMP | NO | DEFAULT CURRENT_TIMESTAMP | Fecha de la valoración. |
 | `notes` | TEXT | SÍ | | Justificación técnica de las métricas seleccionadas. |

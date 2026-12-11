@@ -4,7 +4,7 @@
 -- Módulo: Acceso a Datos (AD) y Sistemas de Gestión Empresarial (SGE)
 -- ==============================================================================
 
-SET NAMES utf8mb4;
+/*!40101 SET NAMES utf8mb4 */;
 
 -- 1. Tabla: users (Autenticación y Roles RBAC)
 CREATE TABLE IF NOT EXISTS users (

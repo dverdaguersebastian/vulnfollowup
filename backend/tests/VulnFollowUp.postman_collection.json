@@ -576,7 +576,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"cve_id\": \"VFU-BAD-999\",\n    \"title\": \"Registro con severidad incoherente\",\n    \"description\": \"Debe abortar con rollback\",\n    \"status\": \"ABIERTA\",\n    \"reported_date\": \"2026-12-08\",\n    \"cvss\": {\n      \"version\": \"3.1\",\n      \"vector_string\": \"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\",\n      \"base_score\": 9.8,\n      \"severity\": \"BAJA\"\n    },\n    \"affected_assets\": [1]\n  }\n]"
+              "raw": "[\n  {\n    \"cve_id\": \"VFU-ROLLBACK-OK-001\",\n    \"title\": \"Registro previo válido (debe revertirse en rollback)\",\n    \"description\": \"Prueba de atomicidad transaccional: no debe persistirse si el segundo registro falla\",\n    \"status\": \"ABIERTA\",\n    \"reported_date\": \"2026-12-08\",\n    \"cvss\": {\n      \"version\": \"3.1\",\n      \"vector_string\": \"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N\",\n      \"base_score\": 7.5,\n      \"severity\": \"ALTA\"\n    },\n    \"affected_assets\": [1]\n  },\n  {\n    \"cve_id\": \"VFU-BAD-999\",\n    \"title\": \"Registro con severidad incoherente\",\n    \"description\": \"Debe abortar con rollback\",\n    \"status\": \"ABIERTA\",\n    \"reported_date\": \"2026-12-08\",\n    \"cvss\": {\n      \"version\": \"3.1\",\n      \"vector_string\": \"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\",\n      \"base_score\": 9.8,\n      \"severity\": \"BAJA\"\n    },\n    \"affected_assets\": [1]\n  }\n]"
             },
             "url": "{{baseUrl}}/api/vulnerabilities/import"
           }

@@ -173,6 +173,8 @@ The navigable **Figma** wireframes (Android Mobile App + Web SPA), basic **WCAG 
 ## 📚 Milestone Report & Documentation Index
 
 - **Milestone Technical Report (60–70% PDF):** [VulnFollowUp - Memoria Tecnica Hito Seguimiento (60-70%).pdf](./docs/VulnFollowUp%20-%20Memoria%20Tecnica%20Hito%20Seguimiento%20(60-70%25).pdf)
+- **Use Cases & Flowcharts Specification:** [CASOS_DE_USO_Y_FLUJOS.md](./docs/api/CASOS_DE_USO_Y_FLUJOS.md)
+- **ER Data Model & Dictionary:** [DIAGRAMA_ER.md](./database/DIAGRAMA_ER.md)
 - **SGE / DORA BPMN Workflow:** [GESTION_PROVEEDORES_TIC_BPMN.md](./docs/sge/GESTION_PROVEEDORES_TIC_BPMN.md)
 - **IPE II Business Plan, Budget & Minutes:** [`docs/ipe/`](./docs/ipe/)
 - **English Executive Summary & Glossary:** [TECHNICAL_GLOSSARY_AND_EXECUTIVE_SUMMARY.md](./docs/english/TECHNICAL_GLOSSARY_AND_EXECUTIVE_SUMMARY.md)
